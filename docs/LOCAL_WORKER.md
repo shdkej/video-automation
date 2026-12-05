@@ -4,10 +4,10 @@
 
 ## 연결
 
-1. 서버에 32자 이상의 임의 전용 비밀 `REEL_WORKER_TOKEN`을 비밀 저장소로 제공한다. 같은 값을 PC의 사용자 전용 환경에 설정한다. 운영 프록시의 Basic Auth는 그대로 둔다.
+1. 서버에 32자 이상의 임의 전용 비밀 `REEL_WORKER_TOKEN`을 비밀 저장소로 제공한다. 같은 값을 PC의 사용자 전용 환경에 설정한다. 어드민과 결과 조회에는 기존 Basic Auth를 유지한다. 운영의 전용 `/api/studio/local-worker` 경로는 앱이 워커 인증값을 검증한다.
 2. Linux/WSL PC에 저장소, Python 웹 의존성, Pillow, FFmpeg, ffprobe와 최신 Codex CLI를 준비한다. 워커를 실행할 계정에서 `codex login`으로 ChatGPT 로그인하고 `codex login status`로 확인한다. 시리즈 지침은 해당 사용자의 `~/.agents/skills/minimal-collection-reels/SKILL.md`에 설치한다.
 3. 로컬 Voicebox를 `127.0.0.1:17493`에 실행한다. 성호 프로필과 내려받은 Qwen 1.7B 한국어 모델이 필요하다. 등록 이름이 다른 경우 `REEL_VOICE_PROFILE`에 정확한 이름을 지정한다.
-4. 워커 환경에 `REEL_STUDIO_URL`(예: https://reel.oracle.shdkej.com), `REEL_STUDIO_USER`, `REEL_STUDIO_PASSWORD`, `REEL_WORKER_TOKEN`을 설정한다. 값은 서버 이미지, Git, 브라우저, 실행 인자에 넣지 않는다. 로컬 테스트는 loopback HTTP도 지원한다.
+4. 워커 환경에 `REEL_STUDIO_URL`(예: https://reel.oracle.shdkej.com), `REEL_WORKER_TOKEN`을 설정한다. 워커 경로에도 Basic Auth를 별도로 건 자체 설치본에서만 `REEL_STUDIO_USER`와 `REEL_STUDIO_PASSWORD`가 필요하다. 값은 서버 이미지, Git, 브라우저, 실행 인자에 넣지 않는다. 로컬 테스트는 loopback HTTP도 지원한다.
 5. 저장소 루트에서 `python -m scripts.reel_worker --once`를 실행하면 작업 하나를 처리하고 종료한다. `python -m scripts.reel_worker --watch`는 10초마다 작업을 확인한다. 프로세스가 종료돼도 큐는 유지된다. 서비스로 운영할 경우 네트워크 장애 등 비정상 종료 시 재시작하도록 구성한다.
 
 ## 대본에서 결과까지
@@ -20,8 +20,8 @@
 
 ## 인증과 복구
 
-- 어드민 API와 영상·음성 URL은 기존 단일 사용자 Basic Auth로 보호한다. 서비스 포트를 인증 프록시 밖에 직접 노출하지 않는다. 외부 HTTPS의 인증 없는 요청은 401이어야 한다.
-- 워커는 프록시 로그인 외에 전용 헤더를 보낸다. 작업 임대 키는 매 시도 새로 발행하며 서버에는 해시만 저장한다. 활성 임대에 속한 소재와 출력만 전송한다. 만료된 시도는 결과를 덮어쓸 수 없다. 서버 로그에 헤더·요청 본문을 기록하지 않는다.
+- 어드민 API와 영상·음성 URL은 기존 단일 사용자 Basic Auth로 보호한다. 서비스 포트를 인증 프록시 밖에 직접 노출하지 않는다. 외부 HTTPS에서 인증 없는 어드민·결과 조회는 401, 전용 워커 경로의 인증 실패는 403이어야 한다.
+- 워커는 전용 헤더를 보내며 웹 어드민 비밀번호를 보관하지 않아도 된다. 작업 임대 키는 매 시도 새로 발행하며 서버에는 해시만 저장한다. 활성 임대에 속한 소재와 출력만 전송한다. 만료된 시도는 결과를 덮어쓸 수 없다. 서버 로그에 헤더·요청 본문을 기록하지 않는다.
 - 프로젝트별 활동 중인 요청은 한 개, 전체 대기·실행 합계는 최대 12개다. PC가 중단되면 20분 후 임대를 회수한다. 세 번째 임대까지 중단되면 실패로 표시한다. 다시 제출하면 새 작업이 생긴다.
 - Codex에는 작업별 임시 디렉터리의 읽기만 허용하는 권한 프로필과 도구 제한을 적용한다. 인증된 서버 요청과 Voicebox 호출은 워커 자체가 수행한다. Codex 환경에 워커 비밀이나 외부 API 키를 전달하지 않는다.
 - 업로드는 크기·오디오 형식·영상 코덱/해상도·장면 시간과 음성 길이를 검증한다. 낭독 WAV와 오디오 포함 MP4가 모두 통과하면 완료된다. 작업 하나의 전체 실행 제한은 1,000초다.
