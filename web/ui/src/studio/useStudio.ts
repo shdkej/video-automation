@@ -79,12 +79,17 @@ export function useStudio() {
   const reload = useCallback(async () => {
     setLoading(true); setError('');
     const results = await Promise.allSettled([studioApi.list(), studioApi.capabilities()]);
-    if (results[0].status === 'fulfilled') setProjects(results[0].value.projects);
+    if (results[0].status === 'fulfilled') {
+      setProjects(results[0].value.projects);
+      const id = new URLSearchParams(location.search).get('project');
+      const linked = results[0].value.projects.find(p => p.id === id);
+      if (linked && !current.current.id && !dirtyRef.current) replace(linked);
+    }
     else setError(message(results[0].reason));
     if (results[1].status === 'fulfilled') setCapabilities(results[1].value);
     else { setCapabilities(null); setError(message(results[1].reason)); }
     setLoading(false);
-  }, []);
+  }, [replace]);
   useEffect(() => { void reload(); }, [reload]);
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {

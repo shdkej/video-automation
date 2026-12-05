@@ -5,6 +5,7 @@ import { JobScreen } from '@/screens/JobScreen';
 import { fetchJob } from '@/lib/api';
 import { useRecentJobs } from '@/hooks/useRecentJobs';
 import { Studio } from '@/studio/Studio';
+import { Today } from '@/studio/Today';
 
 // ?job=<id> 딥링크 — 레거시와 동일 파라미터 유지
 function useJobParam(): [string | null, (id: string | null) => void] {
@@ -53,6 +54,7 @@ function CutApp() {
 
 export default function App() {
   const params = new URLSearchParams(location.search);
+  if (params.get('mode') === 'today') return <Today />;
   // Existing job deep links stay valid; the default entry is the script studio.
   return params.get('mode') === 'cut' || params.has('job') ? <CutApp /> : <Studio />;
 }

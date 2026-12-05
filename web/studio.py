@@ -535,5 +535,7 @@ def create_router(root: Path, work_limiter: threading.Semaphore) -> APIRouter:
         return FileResponse(path,filename=filename,media_type='application/json' if filename=='project.json' else None)
 
     from web.local_jobs import create_router as local_jobs
+    from web.today import create_router as today_router
+    router.include_router(today_router(store, ProjectPatch, now))
     router.include_router(local_jobs(store))
     return router

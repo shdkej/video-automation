@@ -1,0 +1,23 @@
+.today {padding:0 max(20px,calc((100vw - 1120px)/2)) 70px;}
+.today nav,.today-selection,.today-listhead,.today-inputrow,.today-buttons,.today nav a,.today-selection a,.today-selection small {display:flex;align-items:center;gap:10px}
+.today nav,.today-listhead,.today-selection {justify-content:space-between}
+.today nav {min-height:64px;border-bottom:1px solid var(--studio-line)}
+.today header {padding:clamp(28px,5vw,66px) 0 25px}
+.today h1 {font-size:clamp(33px,5vw,62px);letter-spacing:-.055em;line-height:1.12;margin:12px 0}
+.today h2 {font-size:24px;margin:0}.today h3 {font-size:19px;line-height:1.35;margin:5px 0;overflow-wrap:anywhere}
+.today small,.today-date {color:var(--studio-secondary);font-size:13px}
+.today button,.today-selection a {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:7px 13px;background:var(--studio-surface);border:1px solid var(--studio-line);border-radius:7px;cursor:pointer;white-space:nowrap}
+.today button:disabled {opacity:.55;cursor:default}.today .today-primary,.today-selection a {background:var(--studio-ink);color:var(--studio-surface)}
+.today input,.today textarea {width:100%;padding:10px;border-radius:6px;border:1px solid var(--studio-line);background:var(--studio-surface);color:var(--studio-ink)}
+.today .today-date input {width:auto;padding:4px 7px}.today label {display:block;font-weight:600;margin:8px 0}
+.today-search {display:grid;grid-template-columns:1.25fr 1fr;gap:24px;border-block:1px solid var(--studio-line);padding:18px 0 24px}
+.today-search small {display:block;margin-top:8px}.today-list {margin-top:28px}.today-listhead {margin-bottom:15px}
+.today-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.today-card,.today-selection {padding:18px;border:1px solid var(--studio-line);border-radius:10px;background:var(--studio-surface)}
+.today-selection,.today-card.picked {background:var(--studio-lemon)}
+.today-cardhead {display:flex;gap:14px;align-items:center}.today-cardhead img {width:100px;max-width:22vw;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+.today details {padding:8px 0}.today summary {cursor:pointer;color:var(--studio-secondary)}.today summary:focus-visible,.today button:focus-visible {outline:2px solid var(--studio-focus)}
+.today-buttons {flex-wrap:wrap}.today-origin,.today-verdict {display:grid;gap:5px;margin:10px 0}.today-origin button {justify-self:start}
+.today-verdict {background:var(--studio-soft);padding:12px;border-radius:6px}.today blockquote {margin:4px 0;white-space:pre-line;padding-left:10px;border-left:2px solid var(--studio-focus)}
+.today [role=alert] {color:var(--studio-danger)}.today [role=status]:empty {display:none}.today-list>p,.today-grid {margin-top:14px}
+@media(max-width:760px){.today-search,.today-grid {grid-template-columns:1fr}.today-search {gap:8px}.today-selection {flex-wrap:wrap}.today-buttons {gap:6px}.today nav .studio-brand {font-size:16px}.today h2 {font-size:21px}}

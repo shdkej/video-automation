@@ -206,6 +206,7 @@ export function Studio() {
     <header className="studio-header">
       <a className="studio-brand" href="/" aria-label="Reel Room 스튜디오"><span className="studio-brand-mark"><Film size={20} aria-hidden="true" /></span>REEL ROOM<span className="studio-brand-note">STUDIO</span></a>
       <div className="studio-header-actions">
+        <a href="?mode=today" className="studio-text-button">오늘 영상 고르기</a>
         <AiKeySettings active={state.hasBrowserKey} disabled={!!busy} onChange={state.setApiKey} />
         <a href="?mode=cut" className="studio-text-button studio-cut-link">자동 컷 편집 <ArrowRight size={14} /></a>
         <button className="studio-text-button" onClick={() => setLibraryOpen(!libraryOpen)} aria-expanded={libraryOpen} aria-controls="studio-projects">내 프로젝트<span className="studio-counter">{state.projects.length}</span></button>
