@@ -21,3 +21,11 @@
 .today-verdict {background:var(--studio-soft);padding:12px;border-radius:6px}.today blockquote {margin:4px 0;white-space:pre-line;padding-left:10px;border-left:2px solid var(--studio-focus)}
 .today [role=alert] {color:var(--studio-danger)}.today [role=status]:empty {display:none}.today-list>p,.today-grid {margin-top:14px}
 @media(max-width:760px){.today-search,.today-grid {grid-template-columns:1fr}.today-search {gap:8px}.today-selection {flex-wrap:wrap}.today-buttons {gap:6px}.today nav .studio-brand {font-size:16px}.today h2 {font-size:21px}}
+.today-submit {grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.today-submit small {margin:0}.today-search label input {display:block;margin-top:6px}
+.today-receipt {display:grid;gap:5px;margin:12px 0;padding:16px;background:var(--studio-soft);border-radius:8px}
+.today-receipt button {justify-self:start}.today-receipt progress {width:100%;accent-color:var(--studio-ink)}
+.today-groups {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:15px 0 24px}
+.today-groups button {display:grid;justify-content:start;align-content:start;text-align:left;white-space:normal;padding:14px}
+.today-groups button:disabled {opacity:1;cursor:default}.today-groups button[aria-pressed=true] {background:var(--studio-lemon)}
+@media(max-width:650px){.today-groups {grid-template-columns:1fr;gap:5px}.today-groups button {padding:8px 12px}.today-listhead {flex-wrap:wrap}}

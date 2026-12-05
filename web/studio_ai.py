@@ -338,9 +338,9 @@ def _commons_items(payload: dict, query: str, kind: str) -> list[dict]:
     return items
 
 
-def _youtube_items(payload: dict, query: str) -> list[dict]:
+def _youtube_items(payload: dict, query: str, limit: int = 6) -> list[dict]:
     items = []
-    for entry in payload.get('items', [])[:6]:
+    for entry in payload.get('items', [])[:limit]:
         try:
             video_id = entry['id']['videoId']
             if not isinstance(video_id, str) or not re.fullmatch(r'[A-Za-z0-9_-]{11}', video_id):

@@ -42,21 +42,35 @@ def search_videos(query):
     try:
         with studio_ai._http_client() as client:
             since = (date.today() - timedelta(days=90)).isoformat() + 'T00:00:00Z'
-            results = studio_ai._json_get(client, studio_ai.YOUTUBE_API, {
-                'part': 'snippet', 'type': 'video', 'q': query, 'maxResults': 6,
-                'publishedAfter': since, 'order': 'viewCount', 'key': key})
-            refs = studio_ai._youtube_items(results, query)
-            if not refs:
-                return []
-            ids = [r['id'][8:] for r in refs]
-            stats = studio_ai._json_get(client, 'https://www.googleapis.com/youtube/v3/videos', {
-                'part': 'statistics,snippet', 'id': ','.join(ids), 'key': key})
-            details = {r['id']: r for r in stats.get('items', [])}
-            for ref, vid in zip(refs, ids):
-                detail = details.get(vid, {})
-                count = detail.get('statistics', {}).get('viewCount')
-                ref.update(video_id=vid, views=int(count) if str(count).isdigit() else None,
-                           published=detail.get('snippet', {}).get('publishedAt', ''))
+            params = {'part': 'snippet', 'type': 'video', 'q': query, 'maxResults': 50,
+                      'publishedAfter': since, 'order': 'viewCount', 'key': key}
+            unique = {}
+            tokens = set()
+            while len(unique) < 100:
+                page = studio_ai._json_get(client, studio_ai.YOUTUBE_API, params.copy())
+                for ref in studio_ai._youtube_items(page, query, limit=50):
+                    unique.setdefault(ref['id'][8:], ref)
+                    if len(unique) == 100:
+                        break
+                token = page.get('nextPageToken')
+                if not token or token in tokens:
+                    break
+                tokens.add(token)
+                params['pageToken'] = token
+            refs = list(unique.values())
+            ids = list(unique)
+            for start in range(0, len(ids), 50):
+                group = ids[start:start + 50]
+                stats = studio_ai._json_get(client, 'https://www.googleapis.com/youtube/v3/videos', {
+                    'part': 'statistics,snippet', 'id': ','.join(group), 'key': key})
+                details = {r['id']: r for r in stats.get('items', [])}
+                for vid in group:
+                    detail = details.get(vid, {})
+                    snippet = detail.get('snippet', {})
+                    count = detail.get('statistics', {}).get('viewCount')
+                    unique[vid].update(video_id=vid, views=int(count) if str(count).isdigit() else None,
+                                       published=snippet.get('publishedAt', ''),
+                                       description=(snippet.get('description') or '')[:500])
             return refs
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
         raise HTTPException(502, 'YouTube 검색에 실패했습니다. 검색 키와 할당량을 확인한 뒤 다시 시도해 주세요.') from None
@@ -166,8 +180,6 @@ def create_router(store, project_defaults, now):
         existing = next((i for i in board['items'] if i['id'] == cid), None)
         if existing:
             return existing
-        if len(board['items']) >= 60:
-            raise HTTPException(422, '하루에 후보를 60개까지 비교할 수 있습니다.')
         row = dict(id=cid, title=title, script='', source=source, captions='', status='pending' if source else 'manual',
                    review=None, previous=None, decision='', imported_at=now())
         board['items'].append(row)
@@ -271,4 +283,6 @@ def create_router(store, project_defaults, now):
             row['decision'] = decision
             return board
         return change(day, update)
+    from web.today_batch import attach_batch
+    attach_batch(router, store, load, change, add, invalidate, now)
     return router

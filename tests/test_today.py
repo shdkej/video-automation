@@ -79,3 +79,54 @@ def test_youtube_search_joins_stats_in_one_request(monkeypatch):
     row, = today.search_videos('채널')
     assert calls[0]['order']=='viewCount' and calls[1]['id']==vid
     assert row['title']=='참고 & 원본' and row['views']==101
+
+
+def test_hundred_search_paginates_and_deduplicates(monkeypatch):
+    def video(n):
+        return {'id':{'videoId': f'{n:011d}'}, 'snippet':{'title':str(n)}}
+    calls=[]
+    def get(client, url, params):
+        calls.append(params)
+        if url.endswith('/search'):
+            if 'pageToken' not in params:
+                return {'items':[video(n) for n in range(50)],'nextPageToken':'next'}
+            assert params['pageToken']=='next'
+            return {'items':[video(n) for n in range(49,99)]}
+        return {'items':[{'id':i, 'snippet':{'description':'공개 설명'}} for i in params['id'].split(',')]}
+    monkeypatch.setenv('GOG_YOUTUBE_API_KEY','test')
+    monkeypatch.setattr(today.studio_ai,'_json_get',get)
+    rows=today.search_videos('영상')
+    assert len(rows)==len({r['video_id'] for r in rows})==99
+    assert [len(p['id'].split(',')) for p in calls if 'id' in p] == [50,49]
+    assert all(r['description']=='공개 설명' for r in rows)
+
+
+def test_batch_partial_failure_resume_cache_and_legacy(tmp_path, monkeypatch):
+    from web import today_batch
+    c=client_for(tmp_path)
+    refs=[{'title':f'영상 {n}','video_id':f'{n:011d}','description':'공개 설명'} for n in range(100)]
+    monkeypatch.setattr(today,'search_videos',lambda q:refs)
+    calls=[]
+    def classify(rows,aud,*auth):
+        calls.append(len(rows))
+        return {r['id']:dict(r,fit='medium',reason='test',audience=aud) for r in rows
+                if not (r['id']==refs[0]['video_id'] and len(rows)>1)}
+    monkeypatch.setattr(today_batch,'classify',classify)
+    monkeypatch.setenv('CLOUDFLARE_ACCOUNT_ID','a'*32)
+    monkeypatch.setenv('CLOUDFLARE_API_TOKEN','test')
+    c.put(DAY+'/draft/'+OWN,json={'title':'이미 있던 후보'})
+    c.put(DAY+'/decision/'+OWN+'/pick')
+    payload={'audience':'시청자','query':'주제'}
+    assert c.post(DAY+'/runs',json=payload).is_success
+    b=c.get(DAY+'/board').json();run=b['run']
+    assert b['selected']==OWN and len(b['items'])==101
+    assert calls==[25]*4 and run['failed']==[refs[0]['video_id']] and run['state']=='finished'
+    assert sum(bool(r.get('triage')) for r in b['items'])==99
+    assert c.post(DAY+'/runs/'+run['id']+'/resume').is_success
+    b=c.get(DAY+'/board').json()
+    assert b['run']['failed']==[] and b['run']['reused']==99 and calls[-1]==1
+    assert sum(bool(r.get('triage')) for r in b['items'])==100
+    assert c.post(DAY+'/runs',json=payload).json()['run']['reused']==100
+    assert len(calls)==5
+    assert c.post(DAY+'/runs',json=dict(payload,audience='새 시청자')).is_success
+    assert len(calls)==9
