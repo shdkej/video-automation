@@ -38,6 +38,8 @@ export type RenderJob = {
   outputs?: {video: string; cover: string; subtitles: string; project: string};
 };
 
+export type LocalJob = {id:string;status:'queued'|'running'|'done'|'failed';sources?:{id:string;name:string;source_url:string;license?:string;credit?:string}[];needs_media?:boolean;video?:string;voice?:string;
+  result?:{title:string;shots:{text:string;duration:number;asset_id:string}[]}};
 export function emptyProject(): Project {
   return {id: '', title: '', script: '', topic: '', audience: '', goal: '', language: 'ko', keywords: [], hook: '',
     caption: '', cta: '', style: 'photo', font: 'pretendard', position: 'top', scenes: [], audio_asset_id: null,
@@ -78,6 +80,9 @@ function json(method: string, body: unknown): RequestInit {
 const projectPath = (id: string) => `/projects/${encodeURIComponent(id)}`;
 
 export const studioApi = {
+  localStatus: () => request<{enabled:boolean;connected:boolean}>('/local-production/status'),
+  localStart: (id:string,direction:string,commons_query:string,auto_commons:boolean) => request<LocalJob>(projectPath(id)+'/local-jobs',json('POST',{direction,commons_query,auto_commons})),
+  localLatest: (id:string) => request<{enabled:boolean;job:LocalJob|null}>(projectPath(id)+'/local-jobs'),
   archive: (cursor: string) => request<ArchivePage>('/archive/images?cursor='+encodeURIComponent(cursor)),
   vision: (key:string,mode:'fast'|'precision',geminiKey:string) => {
     const options = json('POST',{key,mode});

@@ -4,6 +4,7 @@ import type {Asset, Project, Reference, Scene} from './api';
 import {referenceAsset, studioApi} from './api';
 import {MoodSelect,BackgroundControls} from './TemplateFormat';
 import {ArchiveTemplates} from './ArchiveTemplates';
+import {LocalProduction} from './LocalProduction';
 import {Preview} from './Preview';
 import {KeywordResearch} from './KeywordResearch';
 import {AiKeySettings} from './AiKeySettings';
@@ -323,6 +324,7 @@ export function Studio() {
           <div className="studio-step-footer"><button className="studio-text-button" onClick={() => chooseStep(2)}><ArrowLeft size={16} />소재</button><span>이 프로젝트는 저장하고 다시 열 수 있어요.</span></div>
         </section>}
       </fieldset>
+      {step===0 && <LocalProduction project={project} save={saveCurrent} run={run} busy={!!busy || state.loading} />}
     </main>
     <footer className="studio-footer"><span>REEL ROOM</span><span>나의 문장에서, 나의 영상으로.</span><a href="?mode=cut">자동 컷 편집 ↗</a></footer>
     {!!busy && <div className="studio-busy" role="status"><LoaderCircle className="studio-spin" size={16} />{busy}<span>잠시만 기다려 주세요.</span></div>}

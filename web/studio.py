@@ -534,4 +534,6 @@ def create_router(root: Path, work_limiter: threading.Semaphore) -> APIRouter:
         if not path.is_file(): raise HTTPException(404,'아직 출력 파일이 없습니다.')
         return FileResponse(path,filename=filename,media_type='application/json' if filename=='project.json' else None)
 
+    from web.local_jobs import create_router as local_jobs
+    router.include_router(local_jobs(store))
     return router
