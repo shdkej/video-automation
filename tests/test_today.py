@@ -105,7 +105,7 @@ def test_batch_partial_failure_resume_cache_and_legacy(tmp_path, monkeypatch):
     from web import today_batch
     c=client_for(tmp_path)
     refs=[{'title':f'영상 {n}','video_id':f'{n:011d}','description':'공개 설명'} for n in range(100)]
-    monkeypatch.setattr(today,'search_videos',lambda q:refs)
+    monkeypatch.setattr(today,'video_page',lambda q,t,seen,since: (refs[50:],None) if t else (refs[:50],'next'))
     calls=[]
     def classify(rows,aud,*auth):
         calls.append(len(rows))
@@ -126,7 +126,59 @@ def test_batch_partial_failure_resume_cache_and_legacy(tmp_path, monkeypatch):
     b=c.get(DAY+'/board').json()
     assert b['run']['failed']==[] and b['run']['reused']==99 and calls[-1]==1
     assert sum(bool(r.get('triage')) for r in b['items'])==100
-    assert c.post(DAY+'/runs',json=payload).json()['run']['reused']==100
+    assert c.post(DAY+'/runs',json=payload).json()['run']['reused']==50
+    assert c.get(DAY+'/board').json()['run']['reused']==100
     assert len(calls)==5
     assert c.post(DAY+'/runs',json=dict(payload,audience='새 시청자')).is_success
     assert len(calls)==9
+
+
+def test_first_page_classification_overlaps_next_page_and_recovers(tmp_path, monkeypatch):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    from fastapi import HTTPException
+    from web import today_batch
+
+    refs=[dict(video_id=f'{i:011d}',title=f'영상{i}',description='소개') for i in range(100)]
+    second_started=threading.Event()
+    first_classified=threading.Event()
+    release_page=threading.Event()
+
+    def fetch_page(query,token,seen,since):
+        if not token:
+            return refs[:50],'page2'
+        assert len(seen)==50
+        second_started.set()
+        assert release_page.wait(5)
+        raise HTTPException(502,'페이지 수집 실패')
+
+    def classify(rows,aud,*auth):
+        assert second_started.wait(5)
+        first_classified.set()
+        return {r['id']:dict(r,fit='high',reason='test',audience=aud) for r in rows}
+
+    monkeypatch.setattr(today,'video_page',fetch_page)
+    monkeypatch.setattr(today_batch,'classify',classify)
+    monkeypatch.setenv('CLOUDFLARE_ACCOUNT_ID','a'*32)
+    monkeypatch.setenv('CLOUDFLARE_API_TOKEN','test')
+    client=client_for(tmp_path)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        request=pool.submit(client.post,DAY+'/runs',json={'query':'정리','audience':'1인 가구'})
+        try:
+            assert second_started.wait(5) and first_classified.wait(5)
+            halfway=client.get(DAY+'/board').json()['run']
+            assert len(halfway['ids'])==50 and halfway['next_page']=='page2'
+            assert halfway['state']=='running'
+        finally:
+            release_page.set()
+        assert len(request.result().json()['run']['ids'])==50
+
+    board=client.get(DAY+'/board').json()
+    assert board['run']['state']=='partial' and board['run']['collection_error']
+    assert sum('triage' in row for row in board['items'])==50
+    monkeypatch.setattr(today,'video_page',lambda q,t,seen,since:(refs[50:],None))
+    client.post(DAY+'/runs/'+board['run']['id']+'/resume')
+    final=client.get(DAY+'/board').json()
+    assert final['run']['state']=='finished' and final['run']['reused']==50
+    assert not final['run']['next_page'] and not final['run']['collection_error']
+    assert len(final['run']['ids'])==sum('triage' in r for r in final['items'])==100

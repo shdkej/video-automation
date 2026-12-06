@@ -69,7 +69,7 @@
 .today .meter>span {display:flex;gap:3px;justify-content:space-between;align-items:baseline;font-size:11px}
 .today .meter b {font:600 10px var(--desk-mono)}
 .today .meter>i {display:block;background:var(--desk-track);height:4px;margin-top:2px}
-.today .meter i i {display:block;background:var(--desk-ink);height:100%}
+.today .meter i i {display:block;transform-origin:left;background:var(--desk-ink);height:100%}
 .today .meter.medium i i,.today .meter[aria-pressed=true] i i {background:var(--desk-accent)}
 .today .meter[aria-pressed=true] {background:var(--desk-wash)}
 .today .queue-strip {display:flex;gap:5px;overflow-x:auto;padding:7px;scrollbar-width:thin}
@@ -117,3 +117,5 @@
   .today .queue-strip button {padding:4px;gap:2px}
   .today .queue-strip strong {font-size:11px;line-height:1.25}
 }
+
+@media(prefers-reduced-motion:no-preference){.today .meter i i {transition:transform 180ms ease-out}}

@@ -8,7 +8,7 @@ type Source = Reference & {video_id: string; views: number | null; published: st
 type Review = {fit: string; click: string; risk: string; quote: string; scope: string; title: string; audience: string};
 type Row = {id: string; title: string; script: string; source: Source|null; captions: string; status: string;
   triage?: {fit:string;reason:string;title:string;description:string;audience:string}; decision: string; project?: string; imported_at: string; review: Review|null; previous: Review|null};
-type Batch = {id:string; query:string; audience:string; started_at:string; finished_at:string|null; ids:string[]; failed:string[]; working:string[]; reused:number; state:string};
+type Batch = {next_page?:string|null;collection_error?:string|null;id:string; query:string; audience:string; started_at:string; finished_at:string|null; ids:string[]; failed:string[]; working:string[]; reused:number; state:string};
 type Board = {run?:Batch; day: string; audience: string; selected: string|null; items: Row[]};
 const fits: Record<string,string> = {high:'우선 검토', medium:'각도 수정', low:'우선순위 낮음'};
 const statuses: Record<string,string> = {ready:'도입 자막 확보', absent:'공개 자막 없음', empty:'첫 30초 자막 없음',
@@ -27,7 +27,7 @@ function Thumb({row}:{row:Row}) {
   return <img src={row.source.thumbnail} alt="" onError={()=>setBroken(true)}/>;
 }
 function Meter({label,value,total,tone='',onClick,active=false}:{label:string;value:number;total:number;tone?:string;onClick?:()=>void;active?:boolean}) {
-  const contents=<><span><span>{label}</span><b>{number(value)}</b></span><i><i style={{width:(total?100*value/total:0)+'%'}}/></i></>;
+  const contents=<><span><span>{label}</span><b>{number(value)}</b></span><i><i style={{transform:'scaleX('+(total?value/total:0)+')'}}/></i></>;
   return onClick?<button type="button" className={'meter '+tone} aria-pressed={active} onClick={onClick}>{contents}</button>:<div className={'meter '+tone}>{contents}</div>;
 }
 const today = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul'}).format(new Date());
@@ -98,6 +98,8 @@ export function Today() {
   const [filter,setFilter] = useState('all');
   const [history,setHistory] = useState(false);
   const [focused,setFocused] = useState('');
+  const [liveRun,setLiveRun] = useState('');
+  const animated = useRef(new Set<string>());
   const [edits,setEdits] = useState<Record<string,Edit>>({});
   const [settings,setSettings] = useState(false);
   const inspector=useRef<HTMLElement>(null);
@@ -112,7 +114,7 @@ export function Today() {
   const [error,setError] = useState('');
   const [captionWork,setCaptionWork] = useState(false);
   const captionLock = useRef(false);
-  useEffect(()=>{let active=true; api<Board>(day,'/board').then(b=>{if(active){setBoard(b);setAudience(b.audience);setQuery(b.run?.query??'');}})
+  useEffect(()=>{let active=true; api<Board>(day,'/board').then(b=>{if(active){setBoard(b);setAudience(b.audience);setQuery(b.run?.query??'');if(b.run?.state==='running')setLiveRun(b.run.id);}})
     .catch(e=>{if(active)setError(e.message);});return ()=>{active=false;};},[day]);
   const batch=board?.run;
   const processing=batch?.state==='running';
@@ -123,11 +125,24 @@ export function Today() {
     const poll=async()=>{
       try {const latest=await api<Board>(day,'/board');if(!stopped){setBoard(latest);setError('');}}
       catch {if(!stopped)setError('진행 상황을 불러오지 못했어요. 다시 연결하고 있습니다.');}
-      if(!stopped) timer=setTimeout(poll,1000);
+      if(!stopped) timer=setTimeout(poll,500);
     };
-    timer=setTimeout(poll,500);
+    timer=setTimeout(poll,250);
     return ()=>{stopped=true;clearTimeout(timer);};
   },[day,batch?.id,processing]);
+  const received=batch?.ids.length??0;
+  useEffect(()=>{
+    if(!batch || batch.id!==liveRun || !wall.current) return;
+    const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let index=0;
+    for(const tile of wall.current.querySelectorAll<HTMLButtonElement>('.tile[data-id]')){
+      const id=tile.dataset.id!;
+      if(animated.current.has(id)) continue;
+      animated.current.add(id);
+      if(!reduce) tile.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],
+        {duration:160,delay:Math.min(index++,49)*8,fill:'backwards'});
+    }
+  },[liveRun,batch?.id,received]);
   function merge(row:Row) {
     setBoard(b=>b && {...b,items:[...b.items.filter(i=>i.id!==row.id),row].sort((a,z)=>a.imported_at.localeCompare(z.imported_at))});
   }
@@ -181,14 +196,21 @@ export function Today() {
   const done=lastRows.filter(r=>classification(r,scopeAudience)).length;
   const missing=lastRows.length-done;
   const failed=batch?.failed.length??0;
+  const arrivalOrder = new Map(batch?.ids.map((id,i)=>[id,i]));
+  const showArrivalOrder = !history && batch?.id===liveRun;
   const ranked=scoped.filter(r=>filter==='all' || (classification(r,scopeAudience)?.fit??'pending')===filter)
     .sort((a,b)=>{
+      if(showArrivalOrder) return (arrivalOrder.get(a.id)??0)-(arrivalOrder.get(b.id)??0);
       const rank=(r:Row)=>({high:0,medium:1,low:2}[classification(r,scopeAudience)?.fit??'']??3);
       return rank(a)-rank(b) || (b.source?.views??0)-(a.source?.views??0);
     });
   async function start() {
     setFilter('all');setHistory(false);setFocused('');
-    setBoard(await api<Board>(day,'/runs','POST',{query,audience},clefHeaders()));setSettings(false);
+    const result=await api<Board>(day,'/runs','POST',{query,audience},clefHeaders());
+    animated.current.clear();
+    setLiveRun(result.run?.id??'');
+    setFocused(result.run?.ids[0]??'');
+    setBoard(result);setSettings(false);
   }
   const active=ranked.find(r=>r.id===focused)??ranked.find(r=>r.id===picked?.id)??ranked[0];
   function inspect(id:string, resetFilter=false) {
@@ -219,7 +241,7 @@ export function Today() {
     <nav><a href="/">제작 스튜디오 ↗</a><input aria-label="선택 날짜" type="date" value={day} onChange={e=>{if(e.target.value)location.href='?mode=today&day='+e.target.value;}}/>
       <button aria-expanded={settings} onClick={()=>setSettings(!settings)}>{settings?'닫기':'검색·설정'}</button></nav></header>
     {(settings || (board && !batch && !rows.length)) && <section className="desk-tools">
-    <form className="today-search" onSubmit={e=>{e.preventDefault();void run('YouTube에서 영상 찾는 중…',start);}}>
+    <form className="today-search" onSubmit={e=>{e.preventDefault();void run('YouTube에서 첫 영상 묶음을 가져오는 중…',start);}}>
       <label>찾을 주제<input value={query} maxLength={180} required onChange={e=>setQuery(e.target.value)} placeholder="예: 작은 집 책상 정리"/></label>
       <label>대상 시청자<input value={audience} maxLength={180} required onChange={e=>setAudience(e.target.value)} placeholder="예: 좁은 책상에서 재택근무하는 사람"/></label>
       <div className="today-submit"><button className="today-primary" disabled={!board || !!busy || processing || !query.trim() || !audience.trim()}><Search size={16}/>영상 최대 100편 찾아 분류</button>
@@ -231,13 +253,14 @@ export function Today() {
         <label>Workers AI API 토큰<input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)}/></label><small>서버에 연결 설정이 있으면 비워 두세요. 입력한 값은 현재 탭에서만 사용합니다.</small></details>
     </section>}
     <div className="kpis" aria-label="최근 검색 지표">{metrics.map(([label,value,unit])=><div key={label} title={label==='참고 채널'?'서로 다른 채널 표시 이름 수':label==='분류 시작→종료'?'저장된 시작 시각과 종료 시각의 차이':undefined}><small>{label}</small><strong>{board?value:'—'}<em>{unit}</em></strong></div>)}</div>
-    {(busy || captionWork || message || error || processing || (batch && missing>0) || picked) && <div className="desk-status">
+    {(busy || captionWork || message || error || processing || (batch && (missing>0 || batch.next_page)) || picked) && <div className="desk-status">
       {picked && <a href={'/?project='+picked.project}><Check size={13}/> 오늘의 선택 · {picked.title} <ArrowRight size={13}/></a>}
-      <span role="status">{busy || (captionWork?'자막 확인 중…':processing?'분류 중 · '+done+'/'+n+'편':message)}</span>
+      <span role="status">{busy || (captionWork?'자막 확인 중…':processing?(batch.next_page?'수집 중 · '+n+'편 도착':'수집 완료 · '+n+'편')+' · '+done+'편 분류 완료':message)}</span>
+      {batch?.collection_error && <span role="alert">수집 중단 · {n}편 저장됨. {batch.collection_error}</span>}
       {!!failed && <span>{failed}편 실패</span>}{batch?.state==='interrupted' && <span>분류 중단</span>}
-      {batch && !processing && missing>0 && <button disabled={!!busy} onClick={()=>void run('미분류 후보 재시도 중',async()=>{
+      {batch && !processing && (missing>0 || batch.next_page) && <button disabled={!!busy} onClick={()=>void run('미분류 후보 재시도 중',async()=>{
           setBoard(await api<Board>(day,'/runs/'+batch.id+'/resume','POST',undefined,clefHeaders()));
-      })}>남은 {missing}편 분류하기</button>}
+      })}>{batch.next_page?'수집·분류 이어가기':'남은 '+missing+'편 분류하기'}</button>}
       {error && <span role="alert">{error}</span>}</div>}
     <div className="workbench">
       <section className="desk-panel mosaic-panel" ref={wall}><div className="panel-heading"><h2>참고 영상</h2><b>{ranked.length} / {scoped.length}편</b></div>
@@ -245,7 +268,7 @@ export function Today() {
           <option value="all">적합도 전체</option>{Object.entries(fits).map(([k,v])=><option key={k} value={k}>{v} {counts[k]}</option>)}<option value="pending">미분류 {counts.pending}</option></select>
           {batch && rows.length>lastRows.length && <button onClick={()=>{setHistory(!history);setFilter('all');}}>{history?'이번 검색만 보기':'이 날짜의 전체 후보'}</button>}
           <small>썸네일을 눌러 판정 확인</small></div>
-        <div className="mosaic">{ranked.map(row=><button key={row.id} title={row.title} aria-label={row.title} aria-pressed={row.id===active?.id}
+        <div className="mosaic">{ranked.map(row=><button key={row.id} data-id={row.id} title={row.title} aria-label={row.title} aria-pressed={row.id===active?.id}
           className={'tile '+(row.id===active?.id?'is-focused':'')} onClick={()=>inspect(row.id)}><Thumb row={row}/>
           {row.decision==='pick' && <i aria-label="오늘의 선택">✓</i>}</button>)}</div>
         {!ranked.length && <p className="empty">{!board?'불러오는 중…':filter!=='all'?'이 그룹에 해당하는 영상이 없습니다.':batch?'검색 결과가 없습니다.':'첫 검색을 시작하세요.'}</p>}

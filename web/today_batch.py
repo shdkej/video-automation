@@ -93,8 +93,8 @@ def attach_batch(router, store, load, change, add, invalidate, now):
                 run = board['run']
                 if run['id'] != run_id:
                     raise RuntimeError('Search replaced')
-                fn(board, run)
-            change(day, mutate)
+                return fn(board, run)
+            return change(day, mutate)
 
         def group_work(group):
             ids = [row['id'] for row in group]
@@ -113,22 +113,66 @@ def attach_batch(router, store, load, change, add, invalidate, now):
                     else:
                         run['failed'].append(cid)
             mark(save)
+        def remaining_pages(pool):
+            run = load(day)['run']
+            token = run.get('next_page')
+            futures = []
+            while token:
+                try:
+                    refs, following = today.video_page(run['query'], token, set(run['ids']), run['since'])
+                except HTTPException as exc:
+                    mark(lambda b,r: r.update(collection_error=exc.detail))
+                    break
+                def commit(board, stored):
+                    new_rows = add_page(board, stored, refs)
+                    stored['visited'].append(token)
+                    stored['next_page'] = following if following not in stored['visited'] else None
+                    pending = [snapshot(row) for row in new_rows if not current(row, audience)]
+                    stored['reused'] += len(new_rows) - len(pending)
+                    return stored, pending
+                run, pending = mark(commit)
+                futures.extend(submit(pool, pending))
+                token = run['next_page']
+            return futures
+
+        def submit(pool, pending):
+            return [pool.submit(group_work, pending[i:i+CHUNK]) for i in range(0, len(pending), CHUNK)]
+
         try:
             with ThreadPoolExecutor(max_workers=2) as pool:
-                futures = [pool.submit(group_work, rows[i:i+CHUNK]) for i in range(0,len(rows),CHUNK)]
+                futures = submit(pool, rows)
+                futures.extend(remaining_pages(pool))
                 for future in as_completed(futures):
                     future.result()
-            mark(lambda b,r:r.update(state='finished', finished_at=now(), working=[]))
+            def finish(board, run):
+                run.update(state='partial' if run.get('next_page') else 'finished', finished_at=now(), working=[])
+            mark(finish)
         finally:
             release(day)
+
+    def add_page(board, run, refs):
+        ids = set(run['ids'])
+        added = []
+        for ref in refs:
+            vid = ref['video_id']
+            if vid in ids:
+                continue
+            ids.add(vid)
+            row = add(board, vid, ref['title'], ref)
+            row['source'] = ref
+            run['ids'].append(vid)
+            added.append(row)
+        return added
 
     def schedule(board, run, tasks, auth):
         ids = set(run['ids'])
         pending = [snapshot(r) for r in board['items'] if r['id'] in ids and not current(r, run['audience'])]
-        run.update(reused=len(ids)-len(pending), failed=[], working=[], state='running' if pending else 'finished', finished_at=None if pending else now())
-        if pending:
+        more = bool(pending or run.get('next_page'))
+        run.update(reused=len(ids)-len(pending), failed=[], working=[], collection_error=None,
+                   state='running' if more else 'finished', finished_at=None if more else now())
+        if more:
             tasks.add_task(process, date.fromisoformat(board['day']), run['id'], pending, run['audience'], auth)
-        return bool(pending)
+        return more
 
     @router.get('/{day}/board')
     def get_board(day: date):
@@ -139,19 +183,16 @@ def attach_batch(router, store, load, change, add, invalidate, now):
         auth = today.credentials(request)
         reserve(day)
         try:
-            refs = today.search_videos(body.query)
+            since = today.search_since()
+            refs, next_page = today.video_page(body.query, None, set(), since)
             def create(board):
                 if body.audience != board['audience']:
                     board['audience'] = body.audience
                     for row in board['items']:
                         invalidate(row)
-                ids = []
-                for ref in refs:
-                    row = add(board, ref['video_id'], ref['title'], ref)
-                    row['source'] = ref
-                    ids.append(row['id'])
                 run = {'id': uuid.uuid4().hex, 'query': body.query, 'audience': body.audience,
-                       'started_at': now(), 'ids': ids}
+                       'started_at': now(), 'ids': [], 'since': since, 'visited': [], 'next_page': next_page}
+                add_page(board, run, refs)
                 board['run'] = run
                 return board, schedule(board,run,tasks,auth)
             board, scheduled = change(day,create)

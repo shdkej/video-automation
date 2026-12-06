@@ -35,45 +35,57 @@ class Audience(BaseModel):
     audience: Text
 
 
-def search_videos(query):
+def search_since():
+    return (date.today() - timedelta(days=90)).isoformat() + 'T00:00:00Z'
+
+
+def video_page(query, token, seen_ids, since):
+    """Fetch one page with its metadata, excluding previously committed videos."""
     key = os.getenv('YOUTUBE_API_KEY') or os.getenv('GOG_YOUTUBE_API_KEY')
     if not key:
         raise HTTPException(503, 'YouTube 검색 키가 필요합니다. 직접 후보를 추가할 수 있어요.')
+    params = {'part': 'snippet', 'type': 'video', 'q': query, 'maxResults': 50,
+              'publishedAfter': since, 'order': 'viewCount', 'key': key}
+    if token:
+        params['pageToken'] = token
     try:
         with studio_ai._http_client() as client:
-            since = (date.today() - timedelta(days=90)).isoformat() + 'T00:00:00Z'
-            params = {'part': 'snippet', 'type': 'video', 'q': query, 'maxResults': 50,
-                      'publishedAfter': since, 'order': 'viewCount', 'key': key}
+            page = studio_ai._json_get(client, studio_ai.YOUTUBE_API, params)
             unique = {}
-            tokens = set()
-            while len(unique) < 100:
-                page = studio_ai._json_get(client, studio_ai.YOUTUBE_API, params.copy())
-                for ref in studio_ai._youtube_items(page, query, limit=50):
-                    unique.setdefault(ref['id'][8:], ref)
-                    if len(unique) == 100:
-                        break
-                token = page.get('nextPageToken')
-                if not token or token in tokens:
+            for ref in studio_ai._youtube_items(page, query, limit=50):
+                vid = ref['id'][8:]
+                if vid not in seen_ids:
+                    unique.setdefault(vid, ref)
+                if len(seen_ids) + len(unique) >= 100:
                     break
-                tokens.add(token)
-                params['pageToken'] = token
-            refs = list(unique.values())
-            ids = list(unique)
-            for start in range(0, len(ids), 50):
-                group = ids[start:start + 50]
+            if unique:
                 stats = studio_ai._json_get(client, 'https://www.googleapis.com/youtube/v3/videos', {
-                    'part': 'statistics,snippet', 'id': ','.join(group), 'key': key})
+                    'part': 'statistics,snippet', 'id': ','.join(unique), 'key': key})
                 details = {r['id']: r for r in stats.get('items', [])}
-                for vid in group:
+                for vid, ref in unique.items():
                     detail = details.get(vid, {})
                     snippet = detail.get('snippet', {})
                     count = detail.get('statistics', {}).get('viewCount')
-                    unique[vid].update(video_id=vid, views=int(count) if str(count).isdigit() else None,
-                                       published=snippet.get('publishedAt', ''),
-                                       description=(snippet.get('description') or '')[:500])
-            return refs
+                    ref.update(video_id=vid, views=int(count) if str(count).isdigit() else None,
+                               published=snippet.get('publishedAt', ''),
+                               description=(snippet.get('description') or '')[:500])
+            next_token = page.get('nextPageToken') if len(seen_ids) + len(unique) < 100 else None
+            return list(unique.values()), next_token
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
         raise HTTPException(502, 'YouTube 검색에 실패했습니다. 검색 키와 할당량을 확인한 뒤 다시 시도해 주세요.') from None
+
+
+def search_videos(query):
+    refs = []
+    tokens = set()
+    token = None
+    since = search_since()
+    while True:
+        page, token = video_page(query, token, {r['video_id'] for r in refs}, since)
+        refs.extend(page)
+        if not token or token in tokens:
+            return refs
+        tokens.add(token)
 
 
 class TimedSession(Session):
