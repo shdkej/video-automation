@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {ArrowLeft, ArrowRight, Check, Film, Search} from 'lucide-react';
+import {ArrowLeft, ArrowRight, Check, Search} from 'lucide-react';
 import type {Reference} from './api';
 import './studio.css';
 import './today.css';
@@ -19,6 +19,17 @@ function classification(row:Row, audience:string) {
   return t && t.title===row.title && t.audience===audience && t.description===(row.source?.description??'') ? t : undefined;
 }
 const actions: Record<string,string> = {pick:'제작', revise:'수정', hold:'보류'};
+const number = (value:number) => value.toLocaleString('ko-KR');
+type Edit = {title:string;script:string};
+function Thumb({row}:{row:Row}) {
+  const [broken,setBroken]=useState(false);
+  if(!row.source?.thumbnail || broken) return <span className="thumb-fallback">{row.title.slice(0,12)}</span>;
+  return <img src={row.source.thumbnail} alt="" onError={()=>setBroken(true)}/>;
+}
+function Meter({label,value,total,tone='',onClick,active=false}:{label:string;value:number;total:number;tone?:string;onClick?:()=>void;active?:boolean}) {
+  const contents=<><span><span>{label}</span><b>{number(value)}</b></span><i><i style={{width:(total?100*value/total:0)+'%'}}/></i></>;
+  return onClick?<button type="button" className={'meter '+tone} aria-pressed={active} onClick={onClick}>{contents}</button>:<div className={'meter '+tone}>{contents}</div>;
+}
 const today = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul'}).format(new Date());
 
 async function api<T>(day: string, path = '', method = 'GET', data?: unknown, headers?: Record<string,string>): Promise<T> {
@@ -43,33 +54,37 @@ function ReviewText({result}:{result: Review}) {
     {result.risk && <span>{result.risk}</span>}{result.quote && <blockquote>{result.quote}</blockquote>}</div>;
 }
 
-function Candidate({row, audience, picked, busy, onSave, onReview, onDecision, onCaption}:{
-  row:Row; audience:string; picked:boolean; busy:boolean;
+function Candidate({row, audience, picked, busy, edit, viewRank, onEdit, onSave, onReview, onDecision, onCaption}:{
+  row:Row; audience:string; picked:boolean; busy:boolean; edit:Edit;viewRank:{position:number;total:number}|null;onEdit:(next:Edit)=>void;
   onSave:(title:string,script:string)=>void; onReview:()=>void; onDecision:(d:string)=>void; onCaption:()=>void;
 }) {
-  const [title,setTitle] = useState(row.title);
-  const [script,setScript] = useState(row.script);
+  const {title,script}=edit;
   const dirty = title.trim() !== row.title || script !== row.script;
   const triage=classification(row,audience);
-  return <article className={'today-card'+(picked?' picked':'')}>
-    <div className="today-cardhead">{row.source && <a href={row.source.url} target="_blank" rel="noreferrer" aria-label="YouTube에서 참고 영상 보기">
-      {row.source.thumbnail && <img src={row.source.thumbnail} alt="" loading="lazy"/>}</a>}
-      <div><small>{row.source ? row.source.credit : '직접 추가한 후보'}{row.source?.views != null && ' · 조회 '+row.source.views.toLocaleString('ko-KR')+'회'}</small>
-        <h3>{row.title}</h3>{row.decision && <b>{picked?'✓ 오늘 만들 영상':actions[row.decision]}</b>}</div></div>
-    {triage && <div className="today-verdict"><strong>Clef · {fits[triage.fit]}</strong><span>{triage.reason}</span>
-      <small>{triage.description?'제목·공개 설명':'제목'} 기준</small></div>}
+  return <article className="inspection">
+    <div className="inspect-main"><div className="inspect-preview"><Thumb key={row.id} row={row}/>
+      {row.source && <a href={row.source.url} target="_blank" rel="noreferrer">YouTube에서 보기 ↗</a>}</div>
+      <div className="inspect-info"><h3>{row.title}</h3>
+        <dl><dt>채널</dt><dd>{row.source?.credit || '직접 추가'}</dd>
+        <dt>시청자 적합도</dt><dd>{triage?fits[triage.fit]:'미분류'}</dd>
+        <dt>Clef 판정 근거</dt><dd>{triage?.reason || '분류 결과 대기'}</dd>
+        <dt>평가 자료</dt><dd>{triage?.description?'제목과 공개 설명':'제목'}</dd>
+        {row.source?.views!=null && <><dt>조회수</dt><dd>{number(row.source.views)}회{viewRank && <small className="rank-line">조회수 {viewRank.position}위 / {viewRank.total}편</small>}</dd></>}
+        {row.source?.published && <><dt>게시일</dt><dd>{row.source.published.slice(0,10)}</dd></>}
+        {row.decision && <><dt>내 결정</dt><dd>{actions[row.decision]}</dd></>}</dl>
+      </div></div>
     {row.review && <ReviewText result={row.review}/>}
     <details><summary>원문·판정 확인 및 수정</summary>
       {row.source && <div className="today-origin"><a href={row.source.url} target="_blank" rel="noreferrer">원본 영상 ↗ {row.source.title}</a>
         <small>{row.source.published && '게시 '+row.source.published.slice(0,10)+' · '}수집 {new Date(row.imported_at).toLocaleString('ko-KR')}</small>
         {row.source.description && <p>{row.source.description}</p>}<span>{statuses[row.status]}</span>{row.captions && <blockquote>{row.captions}</blockquote>}
         {row.status !== 'ready' && <button disabled={busy} onClick={onCaption}>자막 다시 확인</button>}</div>}
-      <label>내 영상 제목<input value={title} maxLength={180} onChange={e=>setTitle(e.target.value)}/></label>
-      <label>내 대본 또는 자막<textarea rows={3} maxLength={12000} value={script} onChange={e=>setScript(e.target.value)}/></label>
+      <label>내 영상 제목<input value={title} maxLength={180} onChange={e=>onEdit({...edit,title:e.target.value})}/></label>
+      <label>내 대본 또는 자막<textarea rows={3} maxLength={12000} value={script} onChange={e=>onEdit({...edit,script:e.target.value})}/></label>
       <button disabled={busy || !dirty || !title.trim()} onClick={()=>onSave(title.trim(),script)}>수정 저장</button>
       {row.previous && <div><small>이전 판정 · {row.previous.audience} · {row.previous.title}</small><ReviewText result={row.previous}/></div>}
     </details>
-    <div className="today-buttons"><button disabled={busy || dirty || !!row.review} onClick={onReview}>{row.review?'개별 검토 완료':'도입부 개별 검토'}</button>
+    <div className="today-buttons"><button disabled={busy || dirty || !!row.review} onClick={onReview}>{row.review?'개별 검토 완료':row.script || row.captions || row.status==='pending'?'도입부 검토':'제목 검토'}</button>
       <button disabled={busy || dirty || picked} className="today-primary" onClick={()=>onDecision('pick')}>{picked?'오늘의 선택':'이 영상으로 결정'}</button>
       {['revise','hold'].map(d=><button key={d} disabled={busy || dirty || row.decision===d} onClick={()=>onDecision(d)}>{actions[d]}</button>)}</div>
   </article>;
@@ -82,6 +97,11 @@ export function Today() {
   const [query,setQuery] = useState('');
   const [filter,setFilter] = useState('all');
   const [history,setHistory] = useState(false);
+  const [focused,setFocused] = useState('');
+  const [edits,setEdits] = useState<Record<string,Edit>>({});
+  const [settings,setSettings] = useState(false);
+  const inspector=useRef<HTMLElement>(null);
+  const wall=useRef<HTMLElement>(null);
   const [manual,setManual] = useState('');
   const [audience,setAudience] = useState('');
   const [account,setAccount] = useState('');
@@ -167,49 +187,87 @@ export function Today() {
       return rank(a)-rank(b) || (b.source?.views??0)-(a.source?.views??0);
     });
   async function start() {
-    setFilter('all');setHistory(false);
-    setBoard(await api<Board>(day,'/runs','POST',{query,audience},clefHeaders()));
+    setFilter('all');setHistory(false);setFocused('');
+    setBoard(await api<Board>(day,'/runs','POST',{query,audience},clefHeaders()));setSettings(false);
   }
+  const active=ranked.find(r=>r.id===focused)??ranked.find(r=>r.id===picked?.id)??ranked[0];
+  function inspect(id:string, resetFilter=false) {
+    if(resetFilter) setFilter('all');
+    setFocused(id);
+    if(window.matchMedia('(max-width: 760px)').matches) inspector.current?.scrollIntoView({block:'start'});
+  }
+  const measured=scoped.filter(r=>r.source?.views!=null);
+  const views=active?.source?.views;
+  const viewRank=views==null?null:{position:1+measured.filter(r=>r.source!.views!>views).length,total:measured.length};
+  const n=lastRows.length;
+  const latestCounts=lastRows.reduce((acc,row)=>{
+    const t=classification(row,scopeAudience);
+    if(t) acc[t.fit]=(acc[t.fit]??0)+1;
+    return acc;
+  },{} as Record<string,number>);
+  const elapsed=batch?.finished_at?(Date.parse(batch.finished_at)-Date.parse(batch.started_at))/1000:null;
+  const channelCount=new Set(lastRows.map(r=>r.source?.credit).filter(Boolean)).size;
+  const metrics=[['수집 영상',number(n),'편'],['분류 완료',number(done),'편'],['참고 채널',number(channelCount),'개'],
+    ['우선 검토',number(latestCounts.high??0),'편'],['각도 수정',number(latestCounts.medium??0),'편'],['분류 시작→종료',elapsed!=null && elapsed>=0?elapsed.toFixed(1):'—',elapsed!=null?'초':'']];
+  const decisions=Object.keys(actions).map(key=>[actions[key],scoped.filter(r=>r.decision===key).length] as const);
+  const pendingDecision=scoped.filter(r=>!r.decision).length;
+  const bands=[['10만 이상',100000,Infinity],['1만~10만 미만',10000,100000],['1만 미만',0,10000]] as const;
+  const needsReview=scoped.filter(r=>r.decision!=='pick' && r.decision!=='hold' &&
+    (!classification(r,scopeAudience) || classification(r,scopeAudience)?.fit==='medium' || r.decision==='revise'));
   return <main className="studio-app today">
-    <nav><a className="studio-brand" href="/"><Film size={19}/> REEL ROOM</a><a href="/"><ArrowLeft size={14}/> 제작 스튜디오</a></nav>
-    <header><label className="today-date">선택 날짜 <input aria-label="선택 날짜" type="date" value={day} onChange={e=>{if(e.target.value)location.href='?mode=today&day='+e.target.value;}}/></label>
-      <h1>오늘 만들 영상 고르기</h1></header>
-    {picked && <aside className="today-selection"><div><small><Check size={15}/> 오늘의 선택</small><h2>{picked.title}</h2></div>
-      <a href={'/?project='+picked.project}>스튜디오에서 열기 <ArrowRight size={16}/></a></aside>}
+    <header className="desk-head"><div><h1>오늘 만들 영상 고르기</h1><p>{batch ? <><b>{batch.query}</b><span> / </span>{batch.audience}<span> / </span>최근 90일</> : '주제와 시청자를 정하고 YouTube 영상을 비교하세요.'}</p></div>
+    <nav><a href="/">제작 스튜디오 ↗</a><input aria-label="선택 날짜" type="date" value={day} onChange={e=>{if(e.target.value)location.href='?mode=today&day='+e.target.value;}}/>
+      <button aria-expanded={settings} onClick={()=>setSettings(!settings)}>{settings?'닫기':'검색·설정'}</button></nav></header>
+    {(settings || (board && !batch && !rows.length)) && <section className="desk-tools">
     <form className="today-search" onSubmit={e=>{e.preventDefault();void run('YouTube에서 영상 찾는 중…',start);}}>
       <label>찾을 주제<input value={query} maxLength={180} required onChange={e=>setQuery(e.target.value)} placeholder="예: 작은 집 책상 정리"/></label>
       <label>대상 시청자<input value={audience} maxLength={180} required onChange={e=>setAudience(e.target.value)} placeholder="예: 좁은 책상에서 재택근무하는 사람"/></label>
       <div className="today-submit"><button className="today-primary" disabled={!board || !!busy || processing || !query.trim() || !audience.trim()}><Search size={16}/>영상 최대 100편 찾아 분류</button>
       <small>최근 90일 · 조회수 순 수집 · Clef가 제목과 공개 설명으로 시청자 적합도를 분류합니다.</small></div></form>
-    <section className="today-list">
-      <h2>{batch?'시청자 적합도 분류':'어떻게 분류하나요?'}</h2>
-      {batch && <div className="today-receipt" aria-live="polite"><b>{batch.query} · {batch.audience}</b>
-        <span>영상 {lastRows.length}편 수집 · {done}편 분류 완료{failed>0 && ' · '+failed+'편 실패'}
-        {processing && ' · '+batch.working.length+'편 처리 중 · '+Math.max(0,missing-failed-batch.working.length)+'편 대기'}</span>
-        {processing && <progress value={done+failed} max={Math.max(1,lastRows.length)}/>}
-        {batch.state==='interrupted' && <span>서버 재시작으로 작업이 중단됐어요.</span>}
-        {!processing && missing>0 && <button disabled={!!busy} onClick={()=>void run('미분류 후보 재시도 중',async()=>{
-          setBoard(await api<Board>(day,'/runs/'+batch.id+'/resume','POST',undefined,clefHeaders()));
-        })}>남은 {missing}편 분류하기</button>}
-        {lastRows.length===0 && <span>검색 결과가 없어요. 더 넓은 주제로 찾아보세요.</span>}
-        {batch.reused>0 && <small>같은 시청자·같은 원문으로 분류한 {batch.reused}편의 결과를 재사용했어요.</small>}
-        {batch.finished_at && <small>{new Date(batch.finished_at).toLocaleTimeString('ko-KR')} 작업 종료</small>}</div>}
-      <div className="today-groups">{Object.entries(fits).map(([key,name])=><button key={key} aria-pressed={filter===key} disabled={!scoped.length} onClick={()=>setFilter(filter===key?'all':key)}>
-        <strong>{name}{scoped.length>0 && ' · '+counts[key]+'편'}</strong><small>{criteria[key]}</small></button>)}</div>
-      <div className="today-listhead"><h2>{filter==='all'?'영상 후보':fits[filter]??'미분류'} <small>{ranked.length}편</small></h2>
-        <div className="today-buttons">{filter!=='all' && <button onClick={()=>setFilter('all')}>전체 보기</button>}
-        {counts.pending>0 && <button onClick={()=>setFilter('pending')}>미분류 {counts.pending}편</button>}
-        {batch && rows.length>lastRows.length && <button onClick={()=>{setHistory(!history);setFilter('all');}}>{history?'이번 검색만 보기':'이 날짜의 전체 후보'}</button>}</div></div>
       <details><summary>내 아이디어 직접 추가</summary><form className="today-inputrow" onSubmit={e=>{e.preventDefault();void run('후보 저장 중',async()=>{
-        const key='own-'+crypto.randomUUID().replaceAll('-','');merge(await api<Row>(day,'/draft/'+key,'PUT',{title:manual}));setManual('');setFilter('all');setHistory(true);
+        const key='own-'+crypto.randomUUID().replaceAll('-','');merge(await api<Row>(day,'/draft/'+key,'PUT',{title:manual}));setManual('');setFilter('all');setHistory(true);setFocused(key);setSettings(false);
       });}}><input aria-label="새 후보 제목" maxLength={180} value={manual} onChange={e=>setManual(e.target.value)} placeholder="내가 만들 영상의 제목"/><button disabled={!board || !!busy || !manual.trim()}>추가</button></form></details>
       <details><summary>Clef 연결</summary><label>Cloudflare 계정 ID<input value={account} autoComplete="off" onChange={e=>setAccount(e.target.value)}/></label>
         <label>Workers AI API 토큰<input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)}/></label><small>서버에 연결 설정이 있으면 비워 두세요. 입력한 값은 현재 탭에서만 사용합니다.</small></details>
-      <p role="status">{busy || (captionWork?'도입 자막 확인 중…':message)}</p>{error && <p role="alert">{error}</p>}
-      {!ranked.length && <p>{!board?'후보를 불러오는 중…':filter!=='all'?'이 그룹에 해당하는 후보가 없습니다.':!batch?'주제와 대상 시청자를 입력해 첫 분류를 시작하세요.':''}</p>}
-      <div className="today-grid">{ranked.map(row=><Candidate key={row.id} row={row} audience={scopeAudience} picked={row.id===board?.selected} busy={!!busy || processing}
-        onCaption={()=>void captions([row])} onReview={()=>void run('Clef 검토 중',()=>review([row]))}
-        onSave={(title,script)=>void run('수정 저장 중',async()=>merge(await api<Row>(day,'/draft/'+row.id,'PUT',{title,script})))}
-        onDecision={d=>void run('선택 저장 중',async()=>{if(!board?.run && audience.trim()!==board?.audience && audience.trim())await saveAudience();
-          setBoard(await api<Board>(day,'/decision/'+row.id+'/'+d,'PUT'));})}/>)}</div></section></main>;
+    </section>}
+    <div className="kpis" aria-label="최근 검색 지표">{metrics.map(([label,value,unit])=><div key={label} title={label==='참고 채널'?'서로 다른 채널 표시 이름 수':label==='분류 시작→종료'?'저장된 시작 시각과 종료 시각의 차이':undefined}><small>{label}</small><strong>{board?value:'—'}<em>{unit}</em></strong></div>)}</div>
+    {(busy || captionWork || message || error || processing || (batch && missing>0) || picked) && <div className="desk-status">
+      {picked && <a href={'/?project='+picked.project}><Check size={13}/> 오늘의 선택 · {picked.title} <ArrowRight size={13}/></a>}
+      <span role="status">{busy || (captionWork?'자막 확인 중…':processing?'분류 중 · '+done+'/'+n+'편':message)}</span>
+      {!!failed && <span>{failed}편 실패</span>}{batch?.state==='interrupted' && <span>분류 중단</span>}
+      {batch && !processing && missing>0 && <button disabled={!!busy} onClick={()=>void run('미분류 후보 재시도 중',async()=>{
+          setBoard(await api<Board>(day,'/runs/'+batch.id+'/resume','POST',undefined,clefHeaders()));
+      })}>남은 {missing}편 분류하기</button>}
+      {error && <span role="alert">{error}</span>}</div>}
+    <div className="workbench">
+      <section className="desk-panel mosaic-panel" ref={wall}><div className="panel-heading"><h2>참고 영상</h2><b>{ranked.length} / {scoped.length}편</b></div>
+        <div className="wall-tools"><select aria-label="참고 영상 필터" value={filter} onChange={e=>setFilter(e.target.value)}>
+          <option value="all">적합도 전체</option>{Object.entries(fits).map(([k,v])=><option key={k} value={k}>{v} {counts[k]}</option>)}<option value="pending">미분류 {counts.pending}</option></select>
+          {batch && rows.length>lastRows.length && <button onClick={()=>{setHistory(!history);setFilter('all');}}>{history?'이번 검색만 보기':'이 날짜의 전체 후보'}</button>}
+          <small>썸네일을 눌러 판정 확인</small></div>
+        <div className="mosaic">{ranked.map(row=><button key={row.id} title={row.title} aria-label={row.title} aria-pressed={row.id===active?.id}
+          className={'tile '+(row.id===active?.id?'is-focused':'')} onClick={()=>inspect(row.id)}><Thumb row={row}/>
+          {row.decision==='pick' && <i aria-label="오늘의 선택">✓</i>}</button>)}</div>
+        {!ranked.length && <p className="empty">{!board?'불러오는 중…':filter!=='all'?'이 그룹에 해당하는 영상이 없습니다.':batch?'검색 결과가 없습니다.':'첫 검색을 시작하세요.'}</p>}
+      </section>
+      <div className="desk-right"><section className="desk-panel inspector" ref={inspector}><div className="panel-heading"><h2>선택한 영상 분석</h2>
+        <span>{active?String(ranked.findIndex(r=>r.id===active.id)+1).padStart(2,'0')+' / '+ranked.length:'—'}</span></div>
+        {active?<Candidate key={active.id} row={active} viewRank={viewRank} audience={scopeAudience} picked={active.id===board?.selected} busy={!!busy || processing}
+          edit={edits[active.id]??{title:active.title,script:active.script}} onEdit={next=>setEdits(e=>({...e,[active.id]:next}))}
+          onCaption={()=>void captions([active])} onReview={()=>void run('Clef 검토 중',()=>review([active]))}
+          onSave={(title,script)=>void run('수정 저장 중',async()=>merge(await api<Row>(day,'/draft/'+active.id,'PUT',{title,script})))}
+          onDecision={d=>void run('선택 저장 중',async()=>{if(!board?.run && audience.trim()!==board?.audience && audience.trim())await saveAudience();
+            setBoard(await api<Board>(day,'/decision/'+active.id+'/'+d,'PUT'));})}/>:<p className="empty">영상이 있으면 분석 내용을 이곳에 표시합니다.</p>}
+          <button className="back-wall" onClick={()=>wall.current?.scrollIntoView({block:'start'})}><ArrowLeft size={13}/> 영상 모아보기</button>
+      </section>
+      <section className="desk-panel"><div className="panel-heading"><h2>후보 분포</h2><span>{scoped.length}편 기준</span></div>
+        <div className="distributions"><div><h3>시청자 적합도</h3>{Object.entries(fits).map(([k,v])=><div key={k} title={criteria[k]}><Meter label={v} value={counts[k]} total={scoped.length} tone={k} active={filter===k} onClick={()=>setFilter(filter===k?'all':k)}/></div>)}
+          {counts.pending>0 && <Meter label="미분류" value={counts.pending} total={scoped.length} active={filter==='pending'} onClick={()=>setFilter(filter==='pending'?'all':'pending')}/>}</div>
+          <div><h3>영상 조회수</h3>{bands.map(([label,min,max])=><Meter key={label} label={label} value={scoped.filter(r=>r.source?.views!=null && r.source.views>=min && r.source.views<max).length} total={scoped.length}/>)}
+          {scoped.some(r=>r.source?.views==null) && <Meter label="미확인" value={scoped.filter(r=>r.source?.views==null).length} total={scoped.length}/>}</div>
+          <div><h3>내 결정</h3>{decisions.map(([label,value])=><Meter key={label} label={label} value={value} total={scoped.length}/>)}<Meter label="미결정" value={pendingDecision} total={scoped.length}/></div></div>
+      </section>
+      <section className="desk-panel review-queue"><div className="panel-heading"><h2>한 번 더 볼 후보</h2><span>{needsReview.length}편</span></div>
+      {needsReview.length?<div className="queue-strip">{needsReview.map(row=><button key={row.id} onClick={()=>inspect(row.id,true)} title={row.title}>
+        <small>{fits[classification(row,scopeAudience)?.fit??'']??'미분류'}</small><strong>{row.title}</strong></button>)}</div>:<p className="empty">다시 검토할 후보가 없습니다.</p>}</section></div></div></main>;
 }
