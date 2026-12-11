@@ -15,7 +15,7 @@ from requests import Session
 from youtube_transcript_api import YouTubeTranscriptApi, NoTranscriptFound, TranscriptsDisabled, RequestBlocked
 from youtube_transcript_api._errors import YouTubeTranscriptApiException
 
-from web import studio_ai
+from web import studio_ai, today_feedback
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=180)]
 CANDIDATE = Annotated[str, StringConstraints(pattern=r'^[A-Za-z0-9_-]{1,40}$')]
@@ -202,19 +202,22 @@ def create_router(store, project_defaults, now):
             row['previous'] = row['review']
             row['review'] = None
 
+    def present(board, request):
+        return today_feedback.present(store.root, board, request)
+
     @router.get('/{day}')
-    def get(day: date):
-        return load(day)
+    def get(day: date, request: Request):
+        return present(load(day), request)
 
     @router.put('/{day}/audience')
-    def audience(day: date, body: Audience):
+    def audience(day: date, body: Audience, request: Request):
         def update(board):
             if board['audience'] != body.audience:
                 board['audience'] = body.audience
                 for row in board['items']:
                     invalidate(row)
             return board
-        return change(day, update)
+        return present(change(day, update), request)
 
     @router.post('/{day}/search')
     def search(day: date, body: Search):
@@ -275,9 +278,10 @@ def create_router(store, project_defaults, now):
         return change(day, update)
 
     @router.put('/{day}/decision/{cid}/{decision}')
-    def decide(day: date, cid: CANDIDATE, decision: str):
+    def decide(day: date, cid: CANDIDATE, decision: str, request: Request):
         if decision not in ('pick', 'revise', 'hold'):
             raise HTTPException(422, '제작·수정·보류 중 하나를 선택해 주세요.')
+        picker = today_feedback.account_key(request)
         def update(board):
             row = item(board, cid)
             if decision == 'pick':
@@ -290,11 +294,12 @@ def create_router(store, project_defaults, now):
                                             references=[row['source']] if row['source'] else []).model_dump()
                     store.save(dict(**data, id=pid, assets=[], created_at=now()))
                 row['project'] = pid
+                row['picked_by'] = picker   # feeds only this Clef account's later ranking
             elif board['selected'] == cid:
                 board['selected'] = None
             row['decision'] = decision
             return board
-        return change(day, update)
+        return present(change(day, update), request)
     from web.today_batch import attach_batch
-    attach_batch(router, store, load, change, add, invalidate, now)
+    attach_batch(router, store, load, change, add, invalidate, now, present)
     return router

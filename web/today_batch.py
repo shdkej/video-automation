@@ -64,7 +64,7 @@ def current(row, audience):
     return old.get('audience') == audience and all(old.get(k) == v for k,v in snapshot(row).items() if k != 'id')
 
 
-def attach_batch(router, store, load, change, add, invalidate, now):
+def attach_batch(router, store, load, change, add, invalidate, now, present=lambda board, request: board):
     active = set()
     gate = threading.Lock()
 
@@ -175,8 +175,8 @@ def attach_batch(router, store, load, change, add, invalidate, now):
         return more
 
     @router.get('/{day}/board')
-    def get_board(day: date):
-        return board_state(day)
+    def get_board(day: date, request: Request):
+        return present(board_state(day), request)
 
     @router.post('/{day}/runs')
     def start(day: date, body: SearchAudience, tasks: BackgroundTasks, request: Request):
@@ -201,7 +201,7 @@ def attach_batch(router, store, load, change, add, invalidate, now):
             raise
         if not scheduled:
             release(day)
-        return board
+        return present(board, request)
 
     @router.post('/{day}/runs/{run_id}/resume')
     def resume(day: date, run_id: str, tasks: BackgroundTasks, request: Request):
@@ -219,4 +219,4 @@ def attach_batch(router, store, load, change, add, invalidate, now):
             raise
         if not scheduled:
             release(day)
-        return board
+        return present(board, request)

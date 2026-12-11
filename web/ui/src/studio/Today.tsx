@@ -9,7 +9,7 @@ type Review = {fit: string; click: string; risk: string; quote: string; scope: s
 type Row = {id: string; title: string; script: string; source: Source|null; captions: string; status: string;
   triage?: {fit:string;reason:string;title:string;description:string;audience:string}; decision: string; project?: string; imported_at: string; review: Review|null; previous: Review|null};
 type Batch = {next_page?:string|null;collection_error?:string|null;id:string; query:string; audience:string; started_at:string; finished_at:string|null; ids:string[]; failed:string[]; working:string[]; reused:number; state:string};
-type Board = {run?:Batch; day: string; audience: string; selected: string|null; items: Row[]};
+type Board = {run?:Batch; day: string; audience: string; selected: string|null; items: Row[]; rank?: string[]; affinity?: Record<string,number>; lifted?: string[]; feedback_picks?: number};
 const fits: Record<string,string> = {high:'우선 검토', medium:'각도 수정', low:'우선순위 낮음'};
 const statuses: Record<string,string> = {ready:'도입 자막 확보', absent:'공개 자막 없음', empty:'첫 30초 자막 없음',
   blocked:'YouTube가 자막 접근을 제한함', failed:'자막 요청 실패', pending:'자막 확인 전'};
@@ -30,6 +30,7 @@ function Meter({label,value,total,tone='',onClick,active=false}:{label:string;va
   const contents=<><span><span>{label}</span><b>{number(value)}</b></span><i><i style={{transform:'scaleX('+(total?value/total:0)+')'}}/></i></>;
   return onClick?<button type="button" className={'meter '+tone} aria-pressed={active} onClick={onClick}>{contents}</button>:<div className={'meter '+tone}>{contents}</div>;
 }
+const accountHeaders=(id:string)=>id?{'X-Clef-Account':id}:undefined;
 const today = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul'}).format(new Date());
 
 async function api<T>(day: string, path = '', method = 'GET', data?: unknown, headers?: Record<string,string>): Promise<T> {
@@ -54,8 +55,8 @@ function ReviewText({result}:{result: Review}) {
     {result.risk && <span>{result.risk}</span>}{result.quote && <blockquote>{result.quote}</blockquote>}</div>;
 }
 
-function Candidate({row, audience, picked, busy, edit, viewRank, onEdit, onSave, onReview, onDecision, onCaption}:{
-  row:Row; audience:string; picked:boolean; busy:boolean; edit:Edit;viewRank:{position:number;total:number}|null;onEdit:(next:Edit)=>void;
+function Candidate({row, audience, picked, busy, edit, viewRank, nudged=false, onEdit, onSave, onReview, onDecision, onCaption}:{
+  row:Row; audience:string; picked:boolean; busy:boolean; edit:Edit;viewRank:{position:number;total:number}|null;nudged?:boolean;onEdit:(next:Edit)=>void;
   onSave:(title:string,script:string)=>void; onReview:()=>void; onDecision:(d:string)=>void; onCaption:()=>void;
 }) {
   const {title,script}=edit;
@@ -71,6 +72,7 @@ function Candidate({row, audience, picked, busy, edit, viewRank, onEdit, onSave,
         <dt>평가 자료</dt><dd>{triage?.description?'제목과 공개 설명':'제목'}</dd>
         {row.source?.views!=null && <><dt>조회수</dt><dd>{number(row.source.views)}회{viewRank && <small className="rank-line">조회수 {viewRank.position}위 / {viewRank.total}편</small>}</dd></>}
         {row.source?.published && <><dt>게시일</dt><dd>{row.source.published.slice(0,10)}</dd></>}
+        {nudged && <><dt>앞에 둔 이유</dt><dd>전에 ‘제작’으로 고른 영상과 비슷해 같은 적합도 안에서 조금 앞에 두었어요.</dd></>}
         {row.decision && <><dt>내 결정</dt><dd>{actions[row.decision]}</dd></>}</dl>
       </div></div>
     {row.review && <ReviewText result={row.review}/>}
@@ -114,8 +116,9 @@ export function Today() {
   const [error,setError] = useState('');
   const [captionWork,setCaptionWork] = useState(false);
   const captionLock = useRef(false);
-  useEffect(()=>{let active=true; api<Board>(day,'/board').then(b=>{if(active){setBoard(b);setAudience(b.audience);setQuery(b.run?.query??'');if(b.run?.state==='running')setLiveRun(b.run.id);}})
-    .catch(e=>{if(active)setError(e.message);});return ()=>{active=false;};},[day]);
+  const accountId=/^[a-fA-F0-9]{32}$/.test(account.trim())?account.trim():'';
+  useEffect(()=>{let active=true; api<Board>(day,'/board','GET',undefined,accountHeaders(accountId)).then(b=>{if(active){setBoard(b);setAudience(b.audience);setQuery(b.run?.query??'');if(b.run?.state==='running')setLiveRun(b.run.id);}})
+    .catch(e=>{if(active)setError(e.message);});return ()=>{active=false;};},[day,accountId]);
   const batch=board?.run;
   const processing=batch?.state==='running';
   useEffect(()=>{
@@ -123,13 +126,13 @@ export function Today() {
     let stopped=false;
     let timer:ReturnType<typeof setTimeout>;
     const poll=async()=>{
-      try {const latest=await api<Board>(day,'/board');if(!stopped){setBoard(latest);setError('');}}
+      try {const latest=await api<Board>(day,'/board','GET',undefined,accountHeaders(accountId));if(!stopped){setBoard(latest);setError('');}}
       catch {if(!stopped)setError('진행 상황을 불러오지 못했어요. 다시 연결하고 있습니다.');}
       if(!stopped) timer=setTimeout(poll,500);
     };
     timer=setTimeout(poll,250);
     return ()=>{stopped=true;clearTimeout(timer);};
-  },[day,batch?.id,processing]);
+  },[day,batch?.id,processing,accountId]);
   const received=batch?.ids.length??0;
   useEffect(()=>{
     if(!batch || batch.id!==liveRun || !wall.current) return;
@@ -164,7 +167,7 @@ export function Today() {
   }
   async function saveAudience() {
     if (!audience.trim()) throw Error('누구를 위한 영상인지 먼저 입력해 주세요.');
-    if (audience.trim()!==board?.audience) setBoard(await api<Board>(day,'/audience','PUT',{audience}));
+    if (audience.trim()!==board?.audience) setBoard(await api<Board>(day,'/audience','PUT',{audience},accountHeaders(accountId)));
   }
   function clefHeaders() {
     const headers:Record<string,string>={};
@@ -198,12 +201,16 @@ export function Today() {
   const failed=batch?.failed.length??0;
   const arrivalOrder = new Map(batch?.ids.map((id,i)=>[id,i]));
   const showArrivalOrder = !history && batch?.id===liveRun;
+  // Same rule as the server: fit group first, then views with a capped nudge from this account's picks.
+  const fitRank=(r:Row)=>({high:0,medium:1,low:2}[classification(r,scopeAudience)?.fit??'']??3);
+  const byFit=(nudge:boolean)=>(a:Row,b:Row)=>{
+    const score=(r:Row)=>Math.log10((r.source?.views??0)+1)+(nudge?board?.affinity?.[r.id]??0:0);
+    return fitRank(a)-fitRank(b) || score(b)-score(a) || (b.source?.views??0)-(a.source?.views??0);
+  };
+  const plainOrder=new Map([...scoped].sort(byFit(false)).map((r,i)=>[r.id,i]));
+  const nudgedOrder=new Map([...scoped].sort(byFit(true)).map((r,i)=>[r.id,i]));
   const ranked=scoped.filter(r=>filter==='all' || (classification(r,scopeAudience)?.fit??'pending')===filter)
-    .sort((a,b)=>{
-      if(showArrivalOrder) return (arrivalOrder.get(a.id)??0)-(arrivalOrder.get(b.id)??0);
-      const rank=(r:Row)=>({high:0,medium:1,low:2}[classification(r,scopeAudience)?.fit??'']??3);
-      return rank(a)-rank(b) || (b.source?.views??0)-(a.source?.views??0);
-    });
+    .sort((a,b)=>showArrivalOrder?(arrivalOrder.get(a.id)??0)-(arrivalOrder.get(b.id)??0):byFit(true)(a,b));
   async function start() {
     setFilter('all');setHistory(false);setFocused('');
     const result=await api<Board>(day,'/runs','POST',{query,audience},clefHeaders());
@@ -275,12 +282,12 @@ export function Today() {
       </section>
       <div className="desk-right"><section className="desk-panel inspector" ref={inspector}><div className="panel-heading"><h2>선택한 영상 분석</h2>
         <span>{active?String(ranked.findIndex(r=>r.id===active.id)+1).padStart(2,'0')+' / '+ranked.length:'—'}</span></div>
-        {active?<Candidate key={active.id} row={active} viewRank={viewRank} audience={scopeAudience} picked={active.id===board?.selected} busy={!!busy || processing}
+        {active?<Candidate key={active.id} row={active} viewRank={viewRank} nudged={(nudgedOrder.get(active.id)??0)<(plainOrder.get(active.id)??0)} audience={scopeAudience} picked={active.id===board?.selected} busy={!!busy || processing}
           edit={edits[active.id]??{title:active.title,script:active.script}} onEdit={next=>setEdits(e=>({...e,[active.id]:next}))}
           onCaption={()=>void captions([active])} onReview={()=>void run('Clef 검토 중',()=>review([active]))}
           onSave={(title,script)=>void run('수정 저장 중',async()=>merge(await api<Row>(day,'/draft/'+active.id,'PUT',{title,script})))}
           onDecision={d=>void run('선택 저장 중',async()=>{if(!board?.run && audience.trim()!==board?.audience && audience.trim())await saveAudience();
-            setBoard(await api<Board>(day,'/decision/'+active.id+'/'+d,'PUT'));})}/>:<p className="empty">영상이 있으면 분석 내용을 이곳에 표시합니다.</p>}
+            setBoard(await api<Board>(day,'/decision/'+active.id+'/'+d,'PUT',undefined,accountHeaders(accountId)));})}/>:<p className="empty">영상이 있으면 분석 내용을 이곳에 표시합니다.</p>}
           <button className="back-wall" onClick={()=>wall.current?.scrollIntoView({block:'start'})}><ArrowLeft size={13}/> 영상 모아보기</button>
       </section>
       <section className="desk-panel"><div className="panel-heading"><h2>후보 분포</h2><span>{scoped.length}편 기준</span></div>
