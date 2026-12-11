@@ -203,7 +203,7 @@ def create_router(store, project_defaults, now):
             row['review'] = None
 
     def present(board, request):
-        return today_feedback.present(store.root, board, request)
+        return today_feedback.present(store, board, request)
 
     @router.get('/{day}')
     def get(day: date, request: Request):
@@ -275,13 +275,15 @@ def create_router(store, project_defaults, now):
                 raise HTTPException(409, '후보 내용이 바뀌었어요. 새 내용으로 다시 검토해 주세요.')
             latest['review'] = result
             return latest
-        return change(day, update)
+        saved = change(day, update)
+        today_feedback.mark_verified(store, today_feedback.tab_key(request))   # this tab's own pair worked
+        return saved
 
     @router.put('/{day}/decision/{cid}/{decision}')
     def decide(day: date, cid: CANDIDATE, decision: str, request: Request):
         if decision not in ('pick', 'revise', 'hold'):
             raise HTTPException(422, '제작·수정·보류 중 하나를 선택해 주세요.')
-        picker = today_feedback.account_key(request)
+        key = today_feedback.trusted_key(store, request)   # '' when no verified tab account: no feedback
         def update(board):
             row = item(board, cid)
             if decision == 'pick':
@@ -294,12 +296,14 @@ def create_router(store, project_defaults, now):
                                             references=[row['source']] if row['source'] else []).model_dump()
                     store.save(dict(**data, id=pid, assets=[], created_at=now()))
                 row['project'] = pid
-                row['picked_by'] = picker   # feeds only this Clef account's later ranking
             elif board['selected'] == cid:
                 board['selected'] = None
             row['decision'] = decision
             return board
-        return present(change(day, update), request)
+        board = change(day, update)
+        # Only after the shared board is saved: this account's own copy, never another account's.
+        today_feedback.record(store, key, day.isoformat(), cid, decision, item(board, cid))
+        return present(board, request)
     from web.today_batch import attach_batch
     attach_batch(router, store, load, change, add, invalidate, now, present)
     return router

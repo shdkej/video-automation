@@ -8,7 +8,7 @@ import httpx
 from fastapi import BackgroundTasks, HTTPException, Request
 from pydantic import BaseModel
 
-from web import today
+from web import today, today_feedback
 
 
 class SearchAudience(BaseModel):
@@ -87,7 +87,7 @@ def attach_batch(router, store, load, change, add, invalidate, now, present=lamb
                     run.update(state='interrupted', working=[])
         return board
 
-    def process(day, run_id, rows, audience, auth):
+    def process(day, run_id, rows, audience, auth, key=''):
         def mark(fn):
             def mutate(board):
                 run = board['run']
@@ -101,6 +101,8 @@ def attach_batch(router, store, load, change, add, invalidate, now, present=lamb
             mark(lambda b,r: r['working'].extend(ids))
             try:
                 results = classify(group, audience, *auth)
+                if results:
+                    today_feedback.mark_verified(store, key)   # the tab's own account+token answered
             except (httpx.HTTPError, KeyError, ValueError, TypeError, AttributeError):
                 results = {}
             def save(board, run):
@@ -164,14 +166,14 @@ def attach_batch(router, store, load, change, add, invalidate, now, present=lamb
             added.append(row)
         return added
 
-    def schedule(board, run, tasks, auth):
+    def schedule(board, run, tasks, auth, key=''):
         ids = set(run['ids'])
         pending = [snapshot(r) for r in board['items'] if r['id'] in ids and not current(r, run['audience'])]
         more = bool(pending or run.get('next_page'))
         run.update(reused=len(ids)-len(pending), failed=[], working=[], collection_error=None,
                    state='running' if more else 'finished', finished_at=None if more else now())
         if more:
-            tasks.add_task(process, date.fromisoformat(board['day']), run['id'], pending, run['audience'], auth)
+            tasks.add_task(process, date.fromisoformat(board['day']), run['id'], pending, run['audience'], auth, key)
         return more
 
     @router.get('/{day}/board')
@@ -194,7 +196,7 @@ def attach_batch(router, store, load, change, add, invalidate, now, present=lamb
                        'started_at': now(), 'ids': [], 'since': since, 'visited': [], 'next_page': next_page}
                 add_page(board, run, refs)
                 board['run'] = run
-                return board, schedule(board,run,tasks,auth)
+                return board, schedule(board,run,tasks,auth,today_feedback.tab_key(request))
             board, scheduled = change(day,create)
         except Exception:
             release(day)
@@ -212,7 +214,7 @@ def attach_batch(router, store, load, change, add, invalidate, now, present=lamb
                 run = board.get('run')
                 if not run or run['id'] != run_id or run['audience'] != board['audience']:
                     raise HTTPException(409, '검색이나 대상 시청자가 바뀌었습니다. 새로 분류해 주세요.')
-                return board, schedule(board,run,tasks,auth)
+                return board, schedule(board,run,tasks,auth,today_feedback.tab_key(request))
             board, scheduled = change(day,update)
         except Exception:
             release(day)

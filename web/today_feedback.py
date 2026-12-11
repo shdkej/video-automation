@@ -1,19 +1,28 @@
 """Rank today's candidates with a small, account-scoped nudge from recent production picks.
 
-Only the selected ('제작') candidate of earlier days counts. '수정' and '보류' leave no trace, and
-picks from another Clef account or without an account are ignored. The audience-fit group is
-always the primary key, so the nudge only reorders candidates inside the same group.
+Feedback history is kept apart from the shared daily board: one file per Clef account and day
+under ``feedback-picks/<key>/YYYY-MM-DD.json``. The shared board, its ``selected`` candidate and
+the Clef calls are unchanged.
+
+An account is trusted only when the tab itself sent both the Clef account ID and token, and that
+exact pair has completed a Clef call before (recorded as ``verified.json``). The server's fallback
+account is shared by everyone who leaves the Clef connection empty, so it never reads or writes
+feedback. The key hashes the account with its token, so knowing an account ID alone does not
+reach its history. Without a trusted key the order is the plain fit-then-views order.
+
+Only '제작' leaves a pick; '수정'/'보류' clear that account's own pick for the day and add no
+penalty. The audience-fit group is always the primary key, so the nudge only reorders inside it.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
-import os
 import re
 import threading
 from collections import Counter
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 HISTORY_PICKS = 10      # most recent production picks considered
 HISTORY_DAYS = 60       # calendar days before the board day
@@ -22,19 +31,69 @@ SIMILAR_FULL = 0.6      # at or above this similarity the bonus is capped
 MAX_BONUS = 0.5         # in log10(views) units: at most about 3x views inside the same fit group
 FIT_ORDER = {'high': 0, 'medium': 1, 'low': 2}
 DAY_NAME = re.compile(r'\d{4}-\d{2}-\d{2}')
+FOLDER = 'feedback-picks'
+log = logging.getLogger(__name__)
 _cache: dict = {}
 _cache_lock = threading.Lock()
 
 
-def account_key(request):
-    """Return a one-way key for the Clef account behind this request, or '' when unknown.
-
-    Like Clef calls, the tab's account header wins and the server's account is the fallback.
-    """
-    account = request.headers.get('X-Clef-Account') or os.getenv('CLOUDFLARE_ACCOUNT_ID', '')
-    if not re.fullmatch('[a-fA-F0-9]{32}', account):
+def tab_key(request):
+    """Key for the Clef account+token sent by this tab, or '' (the server fallback never counts)."""
+    account = request.headers.get('X-Clef-Account', '')
+    token = request.headers.get('X-Clef-Token', '')
+    if not re.fullmatch('[a-fA-F0-9]{32}', account) or not re.fullmatch('[!-~]{1,512}', token):
         return ''
-    return hashlib.sha256(('reel-room/clef/' + account.lower()).encode()).hexdigest()[:24]
+    return hashlib.sha256(('reel-room/clef/' + account.lower() + '\n' + token).encode()).hexdigest()
+
+
+def mark_verified(store, key):
+    """Call only after a Clef call that used exactly this tab's account and token succeeded.
+
+    Best effort: a feedback write failure must never cost the Clef result it follows.
+    """
+    path = store.root/FOLDER/key/'verified.json' if key else None
+    try:
+        if path and not path.exists():
+            store.write_json(path, {'verified_at': datetime.now(timezone.utc).isoformat(timespec='seconds')})
+    except Exception:   # noqa: BLE001 - feedback is optional; the board and Clef call stay intact
+        log.warning('Could not record Clef feedback verification', exc_info=True)
+
+
+def trusted_key(store, request):
+    key = tab_key(request)
+    return key if key and (store.root/FOLDER/key/'verified.json').is_file() else ''
+
+
+def snapshot(row):
+    source = row.get('source') or {}
+    return {'id': row['id'], 'title': row['title'],
+            'source': {'description': (source.get('description') or '')[:200], 'credit': source.get('credit', '')}}
+
+
+def record(store, key, day, cid, decision, row):
+    """Store this account's own decision for the day; other accounts and the board are untouched."""
+    if not key:
+        return
+    try:
+        _record(store, key, day, cid, decision, row)
+    except Exception:   # noqa: BLE001 - never block the shared decision on optional feedback
+        log.warning('Could not record Clef feedback decision', exc_info=True)
+
+
+def _record(store, key, day, cid, decision, row):
+    path = store.root/FOLDER/key/(day + '.json')
+    with store.lock:
+        try:
+            current = json.loads(path.read_text())
+        except (OSError, ValueError):
+            current = {'day': day, 'pick': None}
+        if decision == 'pick':
+            current['pick'] = snapshot(row)
+        elif (current.get('pick') or {}).get('id') == cid:
+            current['pick'] = None
+        else:
+            return
+        store.write_json(path, current)
 
 
 def fit(row, audience):
@@ -66,11 +125,11 @@ def similarity(a, b):
 
 
 def recent_picks(root, day, key):
-    """Production picks made by the same account in the HISTORY_DAYS before `day`, newest first."""
+    """This account's production picks in the HISTORY_DAYS before `day`, newest first."""
     if not key:
         return []
     since = (date.fromisoformat(day) - timedelta(days=HISTORY_DAYS)).isoformat()
-    paths = sorted((p for p in (root/'daily-picks').glob('*.json')
+    paths = sorted((p for p in (root/FOLDER/key).glob('*.json')
                     if DAY_NAME.fullmatch(p.stem) and since <= p.stem < day), reverse=True)
     try:
         signature = tuple((p.stem, s.st_mtime_ns, s.st_size, s.st_ino) for p in paths for s in [p.stat()])
@@ -84,12 +143,11 @@ def recent_picks(root, day, key):
     picks = []
     for path in paths:
         try:
-            board = json.loads(path.read_text())
-        except (OSError, ValueError):
+            pick = json.loads(path.read_text()).get('pick')
+        except (OSError, ValueError, AttributeError):
             continue
-        row = next((r for r in board.get('items', []) if r.get('id') == board.get('selected')), None)
-        if row and row.get('decision') == 'pick' and row.get('picked_by') == key:
-            picks.append(row)
+        if isinstance(pick, dict) and pick.get('id') and isinstance(pick.get('title'), str):
+            picks.append(pick)
             if len(picks) >= HISTORY_PICKS:
                 break
     if signature is not None:
@@ -120,9 +178,9 @@ def ranking(items, audience, history):
     return [row['id'] for row in sorted(items, key=order)], {k: v for k, v in bonuses.items() if v}
 
 
-def present(root, board, request):
+def present(store, board, request):
     """Attach the account-scoped order used by the screen to a board response (not persisted)."""
-    history = recent_picks(root, board['day'], account_key(request))
+    history = recent_picks(store.root, board['day'], trusted_key(store, request))
     items, audience = board.get('items', []), board.get('audience', '')
     order, bonuses = ranking(items, audience, history)
     base = {cid: i for i, cid in enumerate(ranking(items, audience, [])[0])} if bonuses else {}

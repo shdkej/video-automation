@@ -30,7 +30,8 @@ function Meter({label,value,total,tone='',onClick,active=false}:{label:string;va
   const contents=<><span><span>{label}</span><b>{number(value)}</b></span><i><i style={{transform:'scaleX('+(total?value/total:0)+')'}}/></i></>;
   return onClick?<button type="button" className={'meter '+tone} aria-pressed={active} onClick={onClick}>{contents}</button>:<div className={'meter '+tone}>{contents}</div>;
 }
-const accountHeaders=(id:string)=>id?{'X-Clef-Account':id}:undefined;
+// Feedback is per Clef account: send this tab's own account and token, never rely on the server's shared one.
+const accountHeaders=(pair:string)=>{const [id,token]=pair.split('\n');return id&&token?{'X-Clef-Account':id,'X-Clef-Token':token}:undefined;};
 const today = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul'}).format(new Date());
 
 async function api<T>(day: string, path = '', method = 'GET', data?: unknown, headers?: Record<string,string>): Promise<T> {
@@ -116,9 +117,9 @@ export function Today() {
   const [error,setError] = useState('');
   const [captionWork,setCaptionWork] = useState(false);
   const captionLock = useRef(false);
-  const accountId=/^[a-fA-F0-9]{32}$/.test(account.trim())?account.trim():'';
-  useEffect(()=>{let active=true; api<Board>(day,'/board','GET',undefined,accountHeaders(accountId)).then(b=>{if(active){setBoard(b);setAudience(b.audience);setQuery(b.run?.query??'');if(b.run?.state==='running')setLiveRun(b.run.id);}})
-    .catch(e=>{if(active)setError(e.message);});return ()=>{active=false;};},[day,accountId]);
+  const clefPair=/^[a-fA-F0-9]{32}$/.test(account.trim()) && /^[!-~]{1,512}$/.test(token.trim())?account.trim()+'\n'+token.trim():'';
+  useEffect(()=>{let active=true; api<Board>(day,'/board','GET',undefined,accountHeaders(clefPair)).then(b=>{if(active){setBoard(b);setAudience(b.audience);setQuery(b.run?.query??'');if(b.run?.state==='running')setLiveRun(b.run.id);}})
+    .catch(e=>{if(active)setError(e.message);});return ()=>{active=false;};},[day,clefPair]);
   const batch=board?.run;
   const processing=batch?.state==='running';
   useEffect(()=>{
@@ -126,13 +127,13 @@ export function Today() {
     let stopped=false;
     let timer:ReturnType<typeof setTimeout>;
     const poll=async()=>{
-      try {const latest=await api<Board>(day,'/board','GET',undefined,accountHeaders(accountId));if(!stopped){setBoard(latest);setError('');}}
+      try {const latest=await api<Board>(day,'/board','GET',undefined,accountHeaders(clefPair));if(!stopped){setBoard(latest);setError('');}}
       catch {if(!stopped)setError('진행 상황을 불러오지 못했어요. 다시 연결하고 있습니다.');}
       if(!stopped) timer=setTimeout(poll,500);
     };
     timer=setTimeout(poll,250);
     return ()=>{stopped=true;clearTimeout(timer);};
-  },[day,batch?.id,processing,accountId]);
+  },[day,batch?.id,processing,clefPair]);
   const received=batch?.ids.length??0;
   useEffect(()=>{
     if(!batch || batch.id!==liveRun || !wall.current) return;
@@ -167,7 +168,7 @@ export function Today() {
   }
   async function saveAudience() {
     if (!audience.trim()) throw Error('누구를 위한 영상인지 먼저 입력해 주세요.');
-    if (audience.trim()!==board?.audience) setBoard(await api<Board>(day,'/audience','PUT',{audience},accountHeaders(accountId)));
+    if (audience.trim()!==board?.audience) setBoard(await api<Board>(day,'/audience','PUT',{audience},accountHeaders(clefPair)));
   }
   function clefHeaders() {
     const headers:Record<string,string>={};
@@ -257,7 +258,7 @@ export function Today() {
         const key='own-'+crypto.randomUUID().replaceAll('-','');merge(await api<Row>(day,'/draft/'+key,'PUT',{title:manual}));setManual('');setFilter('all');setHistory(true);setFocused(key);setSettings(false);
       });}}><input aria-label="새 후보 제목" maxLength={180} value={manual} onChange={e=>setManual(e.target.value)} placeholder="내가 만들 영상의 제목"/><button disabled={!board || !!busy || !manual.trim()}>추가</button></form></details>
       <details><summary>Clef 연결</summary><label>Cloudflare 계정 ID<input value={account} autoComplete="off" onChange={e=>setAccount(e.target.value)}/></label>
-        <label>Workers AI API 토큰<input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)}/></label><small>서버에 연결 설정이 있으면 비워 두세요. 입력한 값은 현재 탭에서만 사용합니다.</small></details>
+        <label>Workers AI API 토큰<input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)}/></label><small>서버에 연결 설정이 있으면 비워 둬도 분류·검토는 돼요. ‘제작’으로 고른 영상을 다음 날부터 추천 순서에 반영하려면 계정 ID와 토큰을 모두 입력하고, 새로 분류나 검토를 한 번 마친 뒤 ‘제작’을 골라 주세요. 그 전에 고른 영상은 반영되지 않아요. 입력한 값은 이 탭에서만 쓰고 저장하지 않아요.</small></details>
     </section>}
     <div className="kpis" aria-label="최근 검색 지표">{metrics.map(([label,value,unit])=><div key={label} title={label==='참고 채널'?'서로 다른 채널 표시 이름 수':label==='분류 시작→종료'?'저장된 시작 시각과 종료 시각의 차이':undefined}><small>{label}</small><strong>{board?value:'—'}<em>{unit}</em></strong></div>)}</div>
     {(busy || captionWork || message || error || processing || (batch && (missing>0 || batch.next_page)) || picked) && <div className="desk-status">
@@ -287,7 +288,7 @@ export function Today() {
           onCaption={()=>void captions([active])} onReview={()=>void run('Clef 검토 중',()=>review([active]))}
           onSave={(title,script)=>void run('수정 저장 중',async()=>merge(await api<Row>(day,'/draft/'+active.id,'PUT',{title,script})))}
           onDecision={d=>void run('선택 저장 중',async()=>{if(!board?.run && audience.trim()!==board?.audience && audience.trim())await saveAudience();
-            setBoard(await api<Board>(day,'/decision/'+active.id+'/'+d,'PUT',undefined,accountHeaders(accountId)));})}/>:<p className="empty">영상이 있으면 분석 내용을 이곳에 표시합니다.</p>}
+            setBoard(await api<Board>(day,'/decision/'+active.id+'/'+d,'PUT',undefined,accountHeaders(clefPair)));})}/>:<p className="empty">영상이 있으면 분석 내용을 이곳에 표시합니다.</p>}
           <button className="back-wall" onClick={()=>wall.current?.scrollIntoView({block:'start'})}><ArrowLeft size={13}/> 영상 모아보기</button>
       </section>
       <section className="desk-panel"><div className="panel-heading"><h2>후보 분포</h2><span>{scoped.length}편 기준</span></div>
