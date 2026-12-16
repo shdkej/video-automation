@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>템플릿 허브 · Reel Room Studio</title>
+  <style>
+    @font-face { font-family: 'Pretendard'; font-weight: 400; src: url('/fonts/Pretendard-Regular.otf') format('opentype'); font-display: swap; }
+    @font-face { font-family: 'Pretendard'; font-weight: 700; src: url('/fonts/Pretendard-Bold.otf') format('opentype'); font-display: swap; }
+    @font-face { font-family: 'Galmuri11 Local'; font-weight: 400; src: url('/templates/fonts/Galmuri11.woff2') format('woff2'); font-display: swap; }
+
+    /* Sam Samuel Design System · Spatial Type (MIMO.fig / DESIGN_SYSTEM.md) */
+    :root {
+      --canvas: #ffffff;
+      --studio-shade: #f2f2f2;
+      --ink: #000000;
+      --ink-secondary: #4a4a4a;
+      --ink-muted: #707070;
+      --line-soft: rgba(0, 0, 0, 0.12);
+      --studio-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; touch-action: manipulation; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+      overflow-x: clip;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line-soft);
+      white-space: nowrap;
+    }
+    .back-link:hover { background: var(--studio-shade); color: var(--ink); }
+    .brand { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .brand-kicker {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line-soft);
+      background: var(--canvas);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .btn:hover { background: var(--studio-shade); border-color: rgba(0, 0, 0, 0.24); }
+    .btn:focus-visible, .back-link:focus-visible, .tab:focus-visible, .thumb-btn:focus-visible, .tester-input:focus-visible, .lb-close-circle:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+    .btn-primary {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+    .btn-primary:hover { background: #262626; border-color: #262626; }
+
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 24px 72px;
+    }
+
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab {
+      border: 1px solid var(--line-soft);
+      background: var(--canvas);
+      color: var(--ink-secondary);
+      padding: 8px 14px;
+      border-radius: 9999px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+    .meta-note { font-size: 13px; color: var(--ink-secondary); }
+
+    /* Live Subtitle Preset Tester */
+    .tester {
+      background: var(--studio-shade);
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      margin-bottom: 36px;
+    }
+    .tester-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .tester-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .tester-input {
+      width: min(100%, 420px);
+      padding: 9px 12px;
+      border: 1px solid rgba(0, 0, 0, 0.18);
+      border-radius: var(--radius-sm);
+      background: var(--canvas);
+      font: inherit;
+      font-size: 16px;
+      color: var(--ink);
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .preset-card {
+      background: var(--canvas);
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .preset-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+    .preset-meta strong { color: var(--ink); font-size: 13px; }
+    .preset-sample-wrap {
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .preset-plain {
+      font-family: 'Pretendard', sans-serif;
+      font-weight: 300;
+      font-size: 20px;
+      letter-spacing: -0.036em;
+      color: #111111;
+    }
+    .preset-note {
+      font-family: 'Pretendard', sans-serif;
+      font-weight: 400;
+      font-size: 20px;
+      letter-spacing: -0.036em;
+      background: #fffdf7;
+      color: #191c20;
+      border: 2px solid #252621;
+      padding: 4px 10px 5px;
+      line-height: 1.27;
+    }
+    .preset-reverse {
+      font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif;
+      font-weight: 400;
+      font-size: 18px;
+      letter-spacing: -0.03em;
+      background: #14181b;
+      color: #ffffff;
+      padding: 2px 8px 4px;
+    }
+    .preset-pixel {
+      font-family: 'Galmuri11 Local', monospace;
+      font-weight: 400;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      color: #111111;
+    }
+    .preset-spec {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      border-top: 1px solid var(--line-soft);
+      padding-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Sections */
+    .group { margin-bottom: 48px; }
+    .group.hidden { display: none; }
+    .group-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--line-soft);
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+    .group-head h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    .group-head span { font-size: 13px; color: var(--ink-secondary); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--canvas);
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .thumb-btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      background: var(--studio-shade);
+      cursor: zoom-in;
+      text-align: center;
+    }
+    .thumb-btn img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 440px;
+      object-fit: contain;
+      margin: 0 auto;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--studio-shadow);
+      background: var(--canvas);
+    }
+    .card-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      min-width: 0;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: var(--studio-shade);
+      padding: 3px 8px;
+      border-radius: 9999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .card-desc { margin: 0; font-size: 13px; color: var(--ink-secondary); }
+    .card-foot {
+      margin-top: auto;
+      padding-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .card-foot a {
+      color: var(--ink);
+      font-weight: 600;
+      text-underline-offset: 3px;
+    }
+
+    /* Glassy Modal + Fixed Bottom-Center Close Button (DESIGN_SYSTEM.md) */
+    dialog {
+      border: 0;
+      padding: 0;
+      background: transparent;
+      max-width: 96vw;
+      max-height: 94vh;
+      overflow: visible;
+    }
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(5px);
+    }
+    .lb-shell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .lb {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--studio-shadow);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 82vh;
+    }
+    .lb-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .lb-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .lb-img-wrap {
+      overflow: auto;
+      text-align: center;
+      background: var(--studio-shade);
+      border-radius: var(--radius-md);
+      padding: 10px;
+    }
+    .lb-img-wrap img {
+      max-height: 70vh;
+      max-width: 88vw;
+      width: auto;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    .lb-close-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      border: 0;
+      background: var(--ink);
+      color: #ffffff;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--studio-shadow);
+    }
+
+    @media (max-width: 780px) {
+      .preset-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .topbar-inner { padding: 12px 16px; }
+      main { padding: 20px 16px 56px; }
+      .tester { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-wrap">
+        <a class="back-link" href="/">← 스튜디오</a>
+        <div class="brand">
+          <span class="brand-kicker">OpenPencil · 3 Pages · 9 Artboards</span>
+          <h1>미니멀 모으기 템플릿 허브</h1>
+        </div>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" href="/templates/minimal-template-hub.fig" download="minimal-template-hub.fig">.fig 원본 다운로드</a>
+        <a class="btn" href="https://app.openpencil.dev/" target="_blank" rel="noopener">OpenPencil 열기 ↗</a>
+        <a class="btn" href="/templates/presets.json" download>presets.json</a>
+        <a class="btn" href="/templates/layout.json" download>layout.json</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="filter-bar">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-filter="all">전체 (9)</button>
+        <button class="tab" data-filter="subtitles">01 자막 프리셋 4종 (2)</button>
+        <button class="tab" data-filter="reels">02 릴스 템플릿 (3)</button>
+        <button class="tab" data-filter="cards">03 카드뉴스 템플릿 (4)</button>
+      </div>
+      <span class="meta-note">내려받은 <code>.fig</code> 파일을 OpenPencil에서 열어 바로 편집할 수 있습니다.</span>
+    </div>
+
+    <section class="tester" data-group="subtitles">
+      <div class="tester-head">
+        <h2>자막 4종 실시간 문구 테스트</h2>
+        <input id="sample-input" class="tester-input" type="text" value="다시 가라면 같은 배낭으로 갈 겁니다." aria-label="테스트 문구 입력" />
+      </div>
+      <div class="preset-grid">
+        <div class="preset-card">
+          <div class="preset-meta"><strong>01 기본 자막 (plain)</strong><span>Pretendard Light</span></div>
+          <div class="preset-sample-wrap"><span class="preset-plain js-sample">다시 가라면 같은 배낭으로 갈 겁니다.</span></div>
+          <div class="preset-spec"><span>30px · 배경 없음</span><span>일반 서술</span></div>
+        </div>
+        <div class="preset-card">
+          <div class="preset-meta"><strong>02 말풍선 자막 (note)</strong><span>Pretendard Regular</span></div>
+          <div class="preset-sample-wrap"><span class="preset-note js-sample">다시 가라면 같은 배낭으로 갈 겁니다.</span></div>
+          <div class="preset-spec"><span>32px · #fffdf7 · 2px #252621</span><span>독백·핵심</span></div>
+        </div>
+        <div class="preset-card">
+          <div class="preset-meta"><strong>03 반전 자막 (reverse)</strong><span>Noto Sans KR</span></div>
+          <div class="preset-sample-wrap"><span class="preset-reverse js-sample">다시 가라면 같은 배낭으로 갈 겁니다.</span></div>
+          <div class="preset-spec"><span>27px · #14181b · #fff</span><span>섹션·헤더</span></div>
+        </div>
+        <div class="preset-card">
+          <div class="preset-meta"><strong>04 픽셀 자막 (pixel)</strong><span>Galmuri11</span></div>
+          <div class="preset-sample-wrap"><span class="preset-pixel js-sample">다시 가라면 같은 배낭으로 갈 겁니다.</span></div>
+          <div class="preset-spec"><span>22px · ls -0.02em</span><span>포인트·메타</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page 1 -->
+    <section class="group" data-group="subtitles">
+      <div class="group-head">
+        <h2>Page 1 · 자막 프리셋 4종</h2>
+        <span>기본 · 말풍선 · 반전 · 픽셀 + 사용 규칙 &amp; 팔레트</span>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <button class="thumb-btn" data-src="/templates/previews/01-subtitle-presets.png" data-title="01-01 · 자막 프리셋 4종 시트 (1080×1350)">
+            <img src="/templates/previews/01-subtitle-presets.png" width="1080" height="1350" alt="자막 프리셋 4종 시트" />
+          </button>
+          <div class="card-body">
+            <div class="card-top"><h3 class="card-title">01-01 · 자막 프리셋 4종 시트</h3><span class="badge">1080×1350</span></div>
+            <p class="card-desc">Pretendard Light / Regular / Noto Sans KR / Galmuri11 4종 스펙과 샘플 레이어.</p>
+            <div class="card-foot"><span>Page 01 · Node 0:6</span><a href="/templates/previews/01-subtitle-presets.png" download>PNG</a></div>
+          </div>
+        </article>
+        <article class="card">
+          <button class="thumb-btn" data-src="/templates/previews/01-subtitle-guide.png" data-title="01-02 · 타이포 · 컬러 · 사용 규칙 (1080×1350)">
+            <img src="/templates/previews/01-subtitle-guide.png" width="1080" height="1350" alt="타이포 컬러 사용 규칙" />
+          </button>
+          <div class="card-body">
+            <div class="card-top"><h3 class="card-title">01-02 · 타이포 · 컬러 · 사용 규칙</h3><span class="badge">1080×1350</span></div>
+            <p class="card-desc">자막 4종 + 릴스 본문/방백 + 표지 타이틀 역할 구분과 핵심 7색 스와치.</p>
+            <div class="card-foot"><span>Page 01 · Node 0:29</span><a href="/templates/previews/01-subtitle-guide.png" download>PNG</a></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Page 2 -->
+    <section class="group" data-group="reels">
+      <div class="group-head">
+        <h2>Page 2 · 릴스 템플릿 (미니멀 모으기 · 9:16)</h2>
+        <span>1080×1920 · layout.json 좌표 정본 · 4:5 피드 크롭(y 285–1635) 호환</span>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <button class="thumb-btn" data-src="/templates/previews/02-reels-standard.png" data-title="02-01 · 릴스 기본 컷 (ReelFrame · 1080×1920)">
+            <img src="/templates/previews/02-reels-standard.png" width="1080" height="1920" alt="릴스 기본 컷" />
+          </button>
+          <div class="card-body">
+            <div class="card-top"><h3 class="card-title">02-01 · 릴스 기본 컷 (ReelFrame)</h3><span class="badge">1080×1920</span></div>
+            <p class="card-desc">제목 80px · 중앙 1080×608 미디어 띠 · 회색 방백 31px · 본문 43px · 구분선 · 회차 36px + 숨김 가능한 안전선 가이드.</p>
+            <div class="card-foot"><span>Page 02 · Node 0:79</span><a href="/templates/previews/02-reels-standard.png" download>PNG</a></div>
+          </div>
+        </article>
+        <article class="card">
+          <button class="thumb-btn" data-src="/templates/previews/02-reels-fullbleed.png" data-title="02-02 · 릴스 전면 사진 컷 (Full-Bleed · 1080×1920)">
+            <img src="/templates/previews/02-reels-fullbleed.png" width="1080" height="1920" alt="릴스 전면 사진 컷" />
+          </button>
+          <div class="card-body">
+            <div class="card-top"><h3 class="card-title">02-02 · 릴스 전면 사진 컷</h3><span class="badge">1080×1920</span></div>
+            <p class="card-desc">전면 사진·영상 위 하단 반투명 음영(77%)과 흰 자막 48px(y=1248) 배치.</p>
+            <div class="card-foot"><span>Page 02 · Node 0:99</span><a href="/templates/previews/02-reels-fullbleed.png" download>PNG</a></div>
+          </div>
+        </article>
+        <article class="card">
+          <button class="thumb-btn" data-src="/templates/previews/02-reels-endcta.png" data-title="02-03 · 릴스 · 캐러셀 엔딩 CTA (EndCTA · 1080×1920)">
+            <img src="/templates/previews/02-reels-endcta.png" width="1080" height="1920" alt="릴스 엔딩 CTA" />
+          </button>
+          <div class="card-body">
+            <div class="card-top"><h3 class="card-title">02-03 · 엔딩 CTA (EndCTA)</h3><span class="badge">1080×1920</span></div>
+            <p class="card-desc">순백 배경에 질문 80px(centerY 763) + 본문 41px(centerY 1039). 구분선·회차·아이콘 제외 규칙 반영.</p>
+            <div class="card-foot"><span>Page 02 · Node 0:109</span><a href="/templates/previews/02-reels-endcta.png" download>PNG</a></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Page 3 -->
+    <section class="group" data-group="cards">
+      <div class="group-head">
+        <h2>Page 3 · 카드뉴스 템플릿 (글래스 캐러셀 + 4:5 포토형)</h2>
+        <span>미니멀 모으기 글래스 카드(1080×1920) 2종 + 여행·에세이 포토 카드(1080×1350) 2종</span>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <button class="thumb-btn" data-src="/templates/previews/03-card-glass-cover.png" data-title="03-01 · 캐러셀 표지 (글래스 카드 · 1080×1920)">
+            <img src="/templates/previews/03-card-glass-cover.png" width="1080" height="1920" alt="캐러셀 표지 글래스 카드" />
+          </button>
+          <div class="card-body">
+            <div class="card-top"><h3 class="card-title">03-01 · 캐러셀 표지 (글래스)</h3><span class="badge">1080×1920</span></div>
+            <p class="card-desc">ReelFrame 틀 + 3D 글래스 카드(배경 블러 40 + 두께면 + 하이라이트) + 제품 실사 2슬롯.</p>
+            <div class="card-foot"><span>Page 03 · Node 0:113</span><a href="/templates/previews/03-card-glass-cover.png" download>PNG</a></div>
+          </div>
+        </article>
+        <article class="card">
+          <button class="thumb-btn" data-src="/templates/previews/03-card-glass-type.png" data-title="03-02 · 캐러셀 유형 카드 (글래스 카드 · 1080×1920)">
+            <img src="/templates/previews/03-card-glass-type.png" width="1080" height="1920" alt="캐러셀 유형 카드 글래스" />
+          </button>
+          <div class="card-body">
+            <div class="card-top"><h3 class="card-title">03-02 · 캐러셀 유형 카드 (글래스)</h3><span class="badge">1080×1920</span></div>
+            <p class="card-desc">좌측 머리말 30px · 소제목 44px · 번호 목록 3줄(30px) + 우측 제품 누끼 슬롯 &amp; 꼬리표.</p>
+            <div class="card-foot"><span>Page 03 · Node 0:131</span><a href="/templates/previews/03-card-glass-type.png" download>PNG</a></div>
+          </div>
+        </article>
+        <article class="card">
+          <button class="thumb-btn" data-src="/templates/previews/03-card-photo-cover.png" data-title="03-03 · 포토 카드뉴스 표지 (4:5 · 1080×1350)">
+            <img src="/templates/previews/03-card-photo-cover.png" width="1080" height="1350" alt="포토 카드뉴스 표지" />
+          </button>
+          <div class="card-body">
+            <div class="card-top"><h3 class="card-title">03-03 · 포토 카드뉴스 표지</h3><span class="badge">1080×1350</span></div>
+            <p class="card-desc">풀블리드 사진 + 좌측 음영 + Black Han Sans 대형 3줄 타이틀 + Pretendard 27px 리드 문구.</p>
+            <div class="card-foot"><span>Page 03 · Node 0:159</span><a href="/templates/previews/03-card-photo-cover.png" download>PNG</a></div>
+          </div>
+        </article>
+        <article class="card">
+          <button class="thumb-btn" data-src="/templates/previews/03-card-photo-body.png" data-title="03-04 · 포토 카드뉴스 본문 (4:5 · 자막 4종 적용)">
+            <img src="/templates/previews/03-card-photo-body.png" width="1080" height="1350" alt="포토 카드뉴스 본문 자막 4종 적용" />
+          </button>
+          <div class="card-body">
+            <div class="card-top"><h3 class="card-title">03-04 · 포토 카드뉴스 본문</h3><span class="badge">1080×1350</span></div>
+            <p class="card-desc">사진 여백 위에 반전 + 말풍선 + 기본 + 픽셀 자막 4종을 한 장에 조합한 편집 기준 레이아웃.</p>
+            <div class="card-foot"><span>Page 03 · Node 0:168</span><a href="/templates/previews/03-card-photo-body.png" download>PNG</a></div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="lightbox" aria-modal="true">
+    <div class="lb-shell">
+      <div class="lb">
+        <div class="lb-head">
+          <span class="lb-title" id="lb-title"></span>
+          <a id="lb-dl" class="btn" download>PNG 다운로드</a>
+        </div>
+        <div class="lb-img-wrap"><img id="lb-img" alt="" /></div>
+      </div>
+      <button id="lb-close" class="lb-close-circle" type="button" aria-label="미리보기 닫기">×</button>
+    </div>
+  </dialog>
+
+  <script>
+    const tabs = [...document.querySelectorAll('.tab')];
+    const sections = [...document.querySelectorAll('[data-group]')];
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const f = tab.dataset.filter;
+        tabs.forEach((t) => t.classList.toggle('active', t === tab));
+        sections.forEach((s) => s.classList.toggle('hidden', f !== 'all' && s.dataset.group !== f));
+      });
+    });
+
+    const input = document.getElementById('sample-input');
+    const samples = [...document.querySelectorAll('.js-sample')];
+    input.addEventListener('input', () => {
+      const val = input.value || '다시 가라면 같은 배낭으로 갈 겁니다.';
+      samples.forEach((el) => { el.textContent = val; });
+    });
+
+    const dlg = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lb-img');
+    const lbTitle = document.getElementById('lb-title');
+    const lbDl = document.getElementById('lb-dl');
+    let lastTrigger = null;
+    document.querySelectorAll('.thumb-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        lastTrigger = btn;
+        lbImg.src = btn.dataset.src;
+        lbImg.alt = btn.dataset.title;
+        lbTitle.textContent = btn.dataset.title;
+        lbDl.href = btn.dataset.src;
+        dlg.showModal();
+      });
+    });
+    const closeModal = () => {
+      dlg.close();
+      if (lastTrigger) lastTrigger.focus();
+    };
+    document.getElementById('lb-close').addEventListener('click', closeModal);
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) closeModal(); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+{
+  "canvas": {
+    "width": 1080,
+    "height": 1920
+  },
+  "safe": {
+    "left": 65,
+    "right": 1015,
+    "top": 300,
+    "bottom": 1560
+  },
+  "content": {
+    "left": 130,
+    "width": 820
+  },
+  "title": {
+    "top": 323,
+    "height": 185,
+    "size": 80,
+    "lineHeight": 1.095,
+    "left": 79,
+    "width": 922
+  },
+  "media": {
+    "left": 0,
+    "top": 544,
+    "width": 1080,
+    "height": 608
+  },
+  "caption": {
+    "top": 1256,
+    "height": 108,
+    "size": 43,
+    "lineHeight": 1.19
+  },
+  "divider": {
+    "top": 1421,
+    "left": 152,
+    "width": 776,
+    "height": 1
+  },
+  "series": {
+    "top": 1450,
+    "size": 36,
+    "height": 58
+  },
+  "colors": {
+    "background": "#ffffff",
+    "ink": "#111111",
+    "paper": "#ffffff",
+    "muted": "#626462",
+    "rule": "#c4c4c4",
+    "onPhoto": "#ffffff",
+    "studioBackground": "linear-gradient(90deg,#fff 0%,#fff 72%,#f7f7f7 100%)"
+  },
+  "fullBleed": {
+    "captionTop": 1248,
+    "captionHeight": 112,
+    "captionSize": 48,
+    "captionLineHeight": 1.2
+  },
+  "rightRail": {
+    "top": 1000,
+    "left": 928
+  },
+  "cta": {
+    "headline": {
+      "centerY": 763,
+      "size": 80,
+      "lineHeight": 1.24
+    },
+    "body": {
+      "centerY": 1039,
+      "size": 41,
+      "lineHeight": 1.38
+    },
+    "series": {
+      "centerY": 1392,
+      "size": 32,
+      "lineHeight": 1.3
+    },
+    "dividerTop": 1333
+  }
+}

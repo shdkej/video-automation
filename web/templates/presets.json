@@ -1,0 +1,46 @@
+{
+  "plain": {
+    "family": "TravelLight",
+    "file": "Pretendard-Light.ttf",
+    "name": "기본 자막",
+    "font": "Pretendard Light",
+    "size": 30,
+    "style": {}
+  },
+  "note": {
+    "family": "TravelRegular",
+    "file": "Pretendard-Regular.ttf",
+    "name": "말풍선 자막",
+    "font": "Pretendard Regular",
+    "size": 32,
+    "style": {
+      "background": "#fffdf7",
+      "color": "#191c20",
+      "border": "2px solid #252621",
+      "padding": "5px 12px 6px",
+      "lineHeight": 1.27
+    }
+  },
+  "reverse": {
+    "family": "TravelNoto",
+    "file": "noto-kr.ttf",
+    "name": "반전 자막",
+    "font": "Noto Sans KR",
+    "size": 27,
+    "style": {
+      "color": "#fff",
+      "background": "#14181b",
+      "padding": "2px 9px 4px"
+    }
+  },
+  "pixel": {
+    "family": "TravelPixel",
+    "file": "Galmuri11.woff2",
+    "name": "픽셀 자막",
+    "font": "Galmuri11",
+    "size": 22,
+    "style": {
+      "letterSpacing": "-.02em"
+    }
+  }
+}

@@ -24,7 +24,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from fastapi import Body, FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 # 프로젝트 루트를 import 경로에 추가 (pipeline.py가 루트에 있음)
@@ -102,7 +102,7 @@ async def no_cache_html(request, call_next):
     해시 파일명이 붙는 /assets는 영구 캐시."""
     resp = await call_next(request)
     path = request.url.path
-    if path == "/" or path.endswith(".html"):
+    if path in ("/", "/templates", "/templates/") or path.endswith(".html"):
         resp.headers["Cache-Control"] = "no-cache"
     elif path.startswith("/assets/"):
         resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
@@ -1180,7 +1180,13 @@ app.include_router(create_studio_router(
     Path(os.environ.get("VIDAUTO_STUDIO_DIR", str(BASE / "studio-data"))), _RUNNING,
 ))
 
+@app.get("/templates", include_in_schema=False)
+def templates_redirect():
+    return RedirectResponse(url="/templates/", status_code=307)
+
+
 app.mount("/fonts", StaticFiles(directory=str(ROOT / "assets" / "fonts")), name="fonts")
+app.mount("/templates", StaticFiles(directory=str(BASE / "templates"), html=True), name="templates")
 
 # 정적 파일 — 마지막에 마운트(루트 "/").
 # React UI(web/ui/dist)가 빌드돼 있으면 그것을, 아니면 구 정적 파일을 서빙.
