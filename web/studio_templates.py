@@ -16,7 +16,7 @@ from fastapi import HTTPException
 from PIL import Image, ImageFilter, ImageOps, ImageStat, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
-ARCHIVE = 'https://images.aws.shdkej.com/api/images'
+ARCHIVE = 'https://upload.shdkej.com/list'
 CDN = 'https://img.shdkej.com/'
 KEY = r'^original/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.(?:webp|png|jpe?g|avif)$'
 HEX = r'^#[0-9a-fA-F]{6}$'
@@ -84,7 +84,7 @@ class DesignTemplate(ReferenceKey):
 
 
 def list_images(cursor: str):
-    params = {'limit': 24}
+    params = {'kind': 'original', 'limit': 24}
     if cursor:
         params['cursor'] = cursor
     try:
@@ -95,7 +95,7 @@ def list_images(cursor: str):
                  for item in page['images'] if re.fullmatch(KEY, item.get('key', ''))]
         return {'images': items, 'cursor': page.get('cursor')}
     except (httpx.HTTPError, ValueError, KeyError) as exc:
-        raise HTTPException(502, '이미지 아카이브 목록을 불러오지 못했습니다.') from exc
+        raise HTTPException(502, '레퍼런스 사진 목록을 불러오지 못했습니다.') from exc
 
 
 def reference_bytes(key):
