@@ -40,7 +40,7 @@ type RenderJob = {id:string;status:'queued'|'running'|'done'|'error';progress:nu
 ## Provider 모듈 계약 (`web/studio_ai.py`)
 
 - `capabilities() -> dict`
-- `suggest(project:dict) -> dict` Suggestions. OpenAI 기존 SDK 사용. API 미설정 시 명확한 ValueError, 가짜 AI 결과 금지. 최소 10 키워드/5각도, 5개 서로 다른 후킹 유형. keyword-title/inflow·tone 준수, 검색량 미확인, 숫자/경험 날조 금지.
+- `suggest(project:dict) -> dict` Suggestions. OpenAI 기존 SDK 사용. API 미설정 시 명확한 ValueError, 가짜 AI 결과 금지. 최소 10 키워드/5각도, 5개 서로 다른 후킹 유형. title-and-naming/inflow·tone 준수, 검색량 미확인, 숫자/경험 날조 금지.
 - `generate_images(project:dict,prompt:str,count:int,output_dir:Path) -> dict` `{images:[{path:str,name:str,prompt:str}],errors:[str]}`. 기존 SDK의 b64 이미지로 각각 별도 PNG 저장, 실제 API 호출만. 참조 업로드 이미지는 향후 선택적 편집 입력; 기본 생성은 대본/선택 키워드/프롬프트 기준.
 - `search_references(project:dict,query:str,kind:str) -> dict` `{items:Reference[],notices:[]}`. Commons 무료 검색 + 가능한 기존 provider. AI 검색어는 suggest의 search_queries 제공. 유효 출처·권리정보·이미지/영상 추천.
 - `generate_narration(project:dict,voice:str,output_dir:Path) -> dict` `{path:str,name:str,kind:"audio"}`. 사용자 대본 원문을 읽고 저장한다.
@@ -60,7 +60,7 @@ type RenderJob = {id:string;status:'queued'|'running'|'done'|'error';progress:nu
 
 ## 진행 증거
 
-- Context Pack: product route `/tmp/reel-studio-context.json` (2026-11-13). content route는 삭제된 `insights/title-selection-pressure.mdx`를 가리켜 실패했으며, product 필수 문서와 실제 keyword-title 정본을 사용했다.
+- Context Pack: product route `/tmp/reel-studio-context.json` (2026-11-13). content route는 삭제된 `insights/title-selection-pressure.mdx`를 가리켜 실패했으며, product 필수 문서와 실제 title-and-naming 정본을 사용했다.
 - Planner/Developer/Marketer/Operator 검토를 수행했다. Planner 지적에 따라 음성 길이 검증, 원문/선택값 보존, 추천과 마지막 출력의 서버 복구를 추가했다.
 - 초기 구현 이후 사용자 승인을 받아 운영에 반영했다. 코드 push는 이미지 빌드이며 운영 반영은 별도로 Space manifest를 게시·적용·검증한다. 현재 배포 기록은 Space `apps/reel-room/README.md`를 따른다.
 - 최종 Python 테스트: 186 passed, 49 warnings. UI TypeScript/Vite 빌드와 대상 oxlint, diff 검증 통과. 업로드 일괄 실패 복구, 영상 스트림 길이, 추천의 미확인 수치, 이모지 경계, 참고 자료 50개 한도에서 저장 유지도 검증했다.
@@ -77,7 +77,7 @@ type RenderJob = {id:string;status:'queued'|'running'|'done'|'error';progress:nu
 
 ## 2026-11-13 후속: 검색 API와 브라우저 입력 키
 
-사용자는 AI 없이 keyword-title 스킬 API 직접 조회, 쉽게 찾는 참고영상/이미지, 화면의 AI 키 입력을 요청했다. Naver SearchAd는 `web/studio_keywords.py`의 독립 모듈·세마포어·capability로 실행하고 LLM 대체값을 만들지 않는다. YouTube는 기존 GOG_YOUTUBE_API_KEY를 별칭으로 지원하며 출처 선택 시 해당 API만 호출한다. 검색 chips·이미지/영상 분리·출처 필터·모달 미리보기·원본/외부 검색·보관/가져오기를 제공한다. YouTube 임베드는 업로더나 브라우저 정책에 따라 재생이 제한될 수 있어 원본 링크를 함께 제공한다.
+사용자는 AI 없이 title-and-naming 스킬 API 직접 조회, 쉽게 찾는 참고영상/이미지, 화면의 AI 키 입력을 요청했다. Naver SearchAd는 `web/studio_keywords.py`의 독립 모듈·세마포어·capability로 실행하고 LLM 대체값을 만들지 않는다. YouTube는 기존 GOG_YOUTUBE_API_KEY를 별칭으로 지원하며 출처 선택 시 해당 API만 호출한다. 검색 chips·이미지/영상 분리·출처 필터·모달 미리보기·원본/외부 검색·보관/가져오기를 제공한다. YouTube 임베드는 업로더나 브라우저 정책에 따라 재생이 제한될 수 있어 원본 링크를 함께 제공한다.
 
 AI POST 3종(suggestions/images/narration)은 선택적 `X-OpenAI-API-Key` 헤더를 받는다. 현재 탭 메모리에서만 유지하고 요청마다 SDK에 직접 전달한다. 서버 환경·프로젝트 파일을 수정하지 않으며 다른 사용자/요청으로 전달하지 않는다. 브라우저 키가 없으면 서버 키를 사용한다. 서버와 브라우저 모두 키 형식을 검증하되 실제 인증/한도 확인은 생성 요청에서 수행한다. 키가 있는 capability는 연결 가능 여부이며 생성 성공 보장이 아니다. 생성 API 실호출 검증은 사용자 지시로 계속 보류한다.
 

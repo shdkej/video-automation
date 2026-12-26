@@ -17,7 +17,7 @@
 ## 통합 스튜디오
 
 1. **대본** — 직접 쓴 원문과 주제·대상·목적을 저장합니다. AI 추천은 원문을 바꾸지 않습니다.
-2. **키워드·후킹** — 시작 단어를 최대 5개 넣으면 `keyword-title` 스킬과 같은 네이버 검색광고 API에서 연관어·PC/모바일 월간 검색량을 직접 조회합니다. AI 없이 후보를 선택·저장할 수 있고, AI 표현·후킹 추천은 별도입니다. 미측정 AI 후보는 검색량 미확인으로 구분합니다.
+2. **키워드·후킹** — 시작 단어를 최대 5개 넣으면 `title-and-naming` 스킬과 같은 네이버 검색광고 API에서 연관어·PC/모바일 월간 검색량을 직접 조회합니다. AI 없이 후보를 선택·저장할 수 있고, AI 표현·후킹 추천은 별도입니다. 미측정 AI 후보는 검색량 미확인으로 구분합니다.
 3. **소재** — 이미지·영상·음성을 여러 개 첨부하거나, 내 키워드를 눌러 Commons 이미지/영상 또는 YouTube 참고영상을 검색합니다. 앱 안에서 미리 본 뒤 Commons 소재는 가져오고 YouTube는 링크로 보관합니다. 외부 이미지 검색·Pexels 바로가기도 제공합니다. YouTube/Instagram 참고 링크도 보관합니다. AI 이미지는 2~6개 후보를 만들어 선택하며 기존 장면을 자동 교체하지 않습니다.
 4. **조합·출력** — 장면별 소재·순서·자막·길이·영상 시작점을 편집합니다. Photo Hook / Soft Shade / Editorial, 글꼴·후킹 위치·마지막 문구를 선택합니다. 직접 녹음 또는 AI 내레이션을 골라 실제 MP4를 확인하고 커버 JPG·SRT·프로젝트 JSON을 내려받습니다.
 
@@ -43,12 +43,12 @@ npm --prefix web/ui run build
 | 설정 | 용도 |
 | --- | --- |
 | `VIDAUTO_STUDIO_DIR` | 영구 프로젝트·업로드·출력 저장 위치. 기본 `web/studio-data/`, Git 제외 |
-| `NAVER_SEARCH_ACCESS_LICENSE` / `NAVER_SEARCH_SECRET_KEY` / `NAVER_SEARCH_CUSTOMER_ID` | `keyword-title` 스킬과 동일한 검색광고 계정의 3개 자격증명. AI 없는 연관어·월 검색량 조회 |
+| `NAVER_SEARCH_ACCESS_LICENSE` / `NAVER_SEARCH_SECRET_KEY` / `NAVER_SEARCH_CUSTOMER_ID` | `title-and-naming` 스킬과 동일한 검색광고 계정의 3개 자격증명. AI 없는 연관어·월 검색량 조회 |
 | `OPENAI_API_KEY` | AI 표현/후킹·이미지·AI 음성. 서버 `.env` 또는 런타임 비밀로만 설정 |
 | `VIDAUTO_STUDIO_TEXT_MODEL` | 기본 `gpt-4o-mini` |
 | `VIDAUTO_STUDIO_IMAGE_MODEL` | 기본 `gpt-image-1.5`, low 품질·1024×1536 후보 |
 | `VIDAUTO_STUDIO_TTS_MODEL` | 기본 `gpt-4o-mini-tts`, 입력 원문 MP3 |
-| `YOUTUBE_API_KEY` 또는 `GOG_YOUTUBE_API_KEY` | 선택. 후자는 keyword-title 스킬과 같은 이름. 실제 YouTube 참고영상 검색 링크 추가 |
+| `YOUTUBE_API_KEY` 또는 `GOG_YOUTUBE_API_KEY` | 선택. 후자는 title-and-naming 스킬과 같은 이름. 실제 YouTube 참고영상 검색 링크 추가 |
 
 상단 **AI 키 입력**에서 개인 OpenAI 키를 넣으면 현재 탭에서 서버 기본 키보다 우선 사용합니다. 키는 탭 메모리에만 보관하며 새로고침하면 지워집니다. localStorage/sessionStorage·프로젝트·서버 환경에는 저장하지 않습니다. AI 생성 요청에만 같은 출처의 서버로 전달하고 서버가 공식 OpenAI API를 호출합니다. 키 입력 자체는 인증/사용 한도 확인이나 유료 API 호출을 하지 않습니다. **내 키 지우기**로 서버 기본 키로 돌아갑니다.
 

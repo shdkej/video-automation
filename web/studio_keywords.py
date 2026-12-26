@@ -1,6 +1,6 @@
 """Naver keyword measurements, independent of AI.
 
-Uses the same API and credential names as keyword-title/scripts/searchad_keyword.py.
+Uses the same API and credential names as title-and-naming/scripts/searchad_keyword.py.
 Credentials come only from the service environment, never from a browser request.
 """
 from __future__ import annotations
