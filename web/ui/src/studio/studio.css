@@ -218,6 +218,10 @@
 .studio-frame { position: relative; width: 100%; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 7px; container-type: inline-size; isolation: isolate; background: var(--studio-media-bg); color: var(--studio-media-text); font-family: 'Studio Pretendard', 'Pretendard', sans-serif; }
 .studio-frame--blackhansans { font-family: 'Studio Black Han', sans-serif; }
 .studio-frame--dohyeon { font-family: 'Studio Do Hyeon', sans-serif; }
+.studio-frame--chosun { font-family: 'Studio Chosun', sans-serif; }
+.studio-frame--grace { font-family: 'Studio Grace', sans-serif; }
+.studio-frame--hippie { font-family: 'Studio Hippie', sans-serif; }
+.studio-frame--gamdasal { font-family: 'Studio Gamdasal', sans-serif; }
 .studio-frame-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .studio-frame-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; font-family: 'Pretendard', sans-serif; color: var(--studio-media-text); background: var(--studio-media-bg); }
 .studio-frame-empty > span { font-size: 12px; opacity: .5; }
@@ -476,6 +480,11 @@
 
 @font-face { font-family:'Studio Jua';src:url('/fonts/Jua-Regular.ttf') format('truetype');font-display:swap }
 @font-face { font-family:'Studio Nanum Pen';src:url('/fonts/NanumPenScript-Regular.ttf') format('truetype');font-display:swap }
+@font-face { font-family: 'Studio Chosun'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_one@1.0/Chosunilbo_myungjo.woff') format('woff'); font-display: swap; }
+@font-face { font-family: 'Studio Grace'; src: url('/fonts/GraceSerif-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Studio Grace'; src: url('/fonts/GraceSerif-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Studio Hippie'; src: url('/fonts/Hippie-Regular.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Studio Gamdasal'; src: url('/fonts/Gamdasal-Regular.woff2') format('woff2'); font-display: swap; }
 
 .studio-local {margin:2rem 0; padding:1.5rem; border:1px solid var(--studio-line); border-radius:12px}
 .studio-local h2,.studio-local h3 {margin:.25rem 0 .75rem}

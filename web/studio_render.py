@@ -8,13 +8,27 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+from effects import missing_glyphs
+
 ROOT = Path(__file__).resolve().parent.parent
 WIDTH, HEIGHT = 1080, 1920
-FONTS = {'pretendard': 'Pretendard-Bold.otf', 'blackhansans': 'BlackHanSans-Regular.ttf', 'dohyeon': 'DoHyeon-Regular.ttf'}
+FONTS = {'pretendard': 'Pretendard-Bold.otf', 'blackhansans': 'BlackHanSans-Regular.ttf', 'dohyeon': 'DoHyeon-Regular.ttf',
+         'chosun': 'ChosunNm.ttf', 'grace': 'GraceSerif-Bold.ttf', 'hippie': 'Hippie-Regular.ttf',
+         'gamdasal': 'Gamdasal-Regular.ttf'}
 
 
 MOOD_FONTS = {'clean':'Pretendard-Regular.otf','impact':'BlackHanSans-Regular.ttf',
-              'friendly':'Jua-Regular.ttf','handwritten':'NanumPenScript-Regular.ttf'}
+              'friendly':'Jua-Regular.ttf','handwritten':'NanumPenScript-Regular.ttf',
+              'serious':'ChosunNm.ttf','elegant':'GraceSerif-Regular.ttf',
+              'cute':'Hippie-Regular.ttf','kitsch':'Gamdasal-Regular.ttf'}
+
+
+def font_file(name: str, text: str) -> Path:
+    path = ROOT/'assets'/'fonts'/name
+    missing = missing_glyphs(text, path)
+    if missing:
+        raise ValueError(f'선택한 글꼴에 없는 글자가 있습니다: {missing[:20]} — 글자를 바꾸거나 다른 글꼴을 골라 주세요.')
+    return path
 
 
 def canvas_size(project, *, video=False):
@@ -105,8 +119,9 @@ def draw_text(draw: ImageDraw.ImageDraw, text: str, *, center_y: int, size: int,
               background: bool = False, align: str = 'center') -> None:
     if not text.strip():
         return
+    font_path = font_file(FONTS[font_name], text)
     for font_size in range(size, 23, -2):
-        font = ImageFont.truetype(str(ROOT/'assets'/'fonts'/FONTS[font_name]), font_size)
+        font = ImageFont.truetype(str(font_path), font_size)
         lines = _lines(text, font, max_width)
         height = len(lines) * font_size * 1.35
         if height <= max_height:
@@ -268,7 +283,9 @@ def draw_regions(image, project, scene, index):
         mood = region.get('mood') or design.get('mood')
         if mood:
             face = 'Pretendard-Bold.otf' if mood == 'clean' and region['bold'] else MOOD_FONTS[mood]
-        font_path = ROOT/'assets'/'fonts'/face
+            if mood == 'elegant' and region['bold']:
+                face = 'GraceSerif-Bold.ttf'
+        font_path = font_file(face, text)
         size = max(1, round(image.width*region['size']/100))
         width = max(1, round(image.width*region['width']/100))
         for fitted in range(size, 0, -max(1,size//20)):
@@ -283,7 +300,7 @@ def draw_regions(image, project, scene, index):
         align = region['align']
         x, anchor = {'left':(pad,'lt'), 'center':(tile.width/2,'mt'), 'right':(width+pad,'rt')}[align]
         # Single-weight display faces use synthetic emphasis, like the browser.
-        emphasis = max(1,round(fitted*.025)) if mood and mood != 'clean' and region['bold'] else 0
+        emphasis = max(1,round(fitted*.025)) if mood and mood not in ('clean','elegant') and region['bold'] else 0
         for i,line in enumerate(lines):
             draw.text((x,pad+i*step),line,anchor=anchor,font=font,
                       fill=ImageColor.getrgb(region['color']),stroke_width=emphasis+(max(1,fitted//24) if region['outline'] else 0),

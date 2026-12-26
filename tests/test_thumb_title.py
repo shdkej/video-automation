@@ -12,6 +12,7 @@ from effects import (  # noqa: E402
     HOOK_POSITIONS,
     THUMB_EFFECTS,
     THUMB_FONTS,
+    missing_glyphs,
     THUMB_TEMPLATES,
     draw_thumb_effect,
     hook_anchor_x,
@@ -135,3 +136,22 @@ def test_overlay_template_is_deterministic(tmp_path):
         overlay_hook_text(p, "재현성", pos="middle-center", template="sticker")
         imgs.append(list(Image.open(p).convert("RGB").getdata()))
     assert imgs[0] == imgs[1]
+
+
+def test_partial_fonts_report_missing_glyphs():
+    grace, hippie = thumb_font_path("grace"), thumb_font_path("hippie")
+    assert missing_glyphs("물건 3개를 줄였어요!", grace) == ""
+    assert missing_glyphs("Mac 정리", grace) == "Mac"
+    assert missing_glyphs("ABC 정리", hippie) == ""
+    assert missing_glyphs("정리·수납", hippie) == "·"
+    assert missing_glyphs("ABC·", thumb_font_path("chosun")) == ""
+
+
+def test_overlay_falls_back_when_font_lacks_glyphs(tmp_path):
+    out = []
+    for font in ("grace", "pretendard"):
+        p = tmp_path / f"{font}.png"
+        Image.new("RGB", (540, 960), "white").save(p)
+        overlay_hook_text(p, "Mac 정리", font=font)
+        out.append(Image.open(p).tobytes())
+    assert out[0] == out[1]

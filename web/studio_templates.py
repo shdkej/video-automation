@@ -30,7 +30,7 @@ class VisionRequest(ReferenceKey):
     mode: Literal['fast','precision'] = 'fast'
 
 
-Mood = Literal['clean','impact','friendly','handwritten']
+Mood = Literal['clean','impact','friendly','handwritten','serious','elegant','cute','kitsch']
 
 
 class Background(BaseModel):
@@ -163,7 +163,7 @@ def gemini_layout(image: Image.Image, model: str, api_key: str) -> VisionLayout:
           "subject, framing, lighting, palette and illustration technique when present. Classify uniform flat "
           "artwork backgrounds as solid. Assign EACH text region its own mood based on visible typography, using "
           "null only when its typeface matches the template mood. Choose the mood for the reference lettering: clean for restrained/minimal, "
-          "impact for bold headlines, friendly for rounded playful lettering, handwritten for personal or pen lettering. Estimate the palette and a subtle reusable color wash. "
+          "impact for bold headlines, friendly for rounded playful lettering, handwritten for personal or pen lettering. Use only these four mood values; the others are for manual selection. Estimate the palette and a subtle reusable color wash. "
           "Locate up to 12 distinct visible text blocks in the artwork, ignoring social app chrome. "
           "For each transcribe original text verbatim; use role title for main headline, body for primary caption, "
           "cta for a call to action, label for other text (including secondary translations and text embedded in a device screen). Never turn a device-screen label into a headline. "

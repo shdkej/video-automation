@@ -771,6 +771,11 @@ details.settings[open] > summary { border-bottom: 1px solid var(--line); }
 @font-face { font-family: 'DoHyeonW'; src: url('/fonts/DoHyeon-Regular.ttf'); font-display: swap; }
 @font-face { font-family: 'JuaW'; src: url('/fonts/Jua-Regular.ttf'); font-display: swap; }
 @font-face { font-family: 'NanumPenW'; src: url('/fonts/NanumPenScript-Regular.ttf'); font-display: swap; }
+@font-face { font-family: 'ChosunW'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_one@1.0/Chosunilbo_myungjo.woff') format('woff'); font-display: swap; }
+@font-face { font-family: 'GraceW'; src: url('/fonts/GraceSerif-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'GraceW'; src: url('/fonts/GraceSerif-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'HippieW'; src: url('/fonts/Hippie-Regular.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'GamdasalW'; src: url('/fonts/Gamdasal-Regular.woff2') format('woff2'); font-display: swap; }
 
 .font-picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .font-picks button {

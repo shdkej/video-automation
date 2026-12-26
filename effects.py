@@ -293,7 +293,7 @@ HOOK_POSITIONS = frozenset(
     f"{v}-{h}" for v in ("top", "middle", "bottom") for h in ("left", "center", "right")
 )
 
-# 썸네일 타이틀 폰트 — 전부 동봉(OFL/SIL), 키는 API·프론트와 공유
+# 썸네일 타이틀 폰트 — 전부 동봉(라이선스는 assets/fonts/FONTS.md), 키는 API·프론트와 공유
 _FONT_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
 THUMB_FONTS = {
     "pretendard": ("Pretendard-ExtraBold.otf", "프리텐다드"),
@@ -301,6 +301,10 @@ THUMB_FONTS = {
     "dohyeon": ("DoHyeon-Regular.ttf", "도현"),
     "jua": ("Jua-Regular.ttf", "주아"),
     "nanumpen": ("NanumPenScript-Regular.ttf", "나눔손글씨"),
+    "chosun": ("ChosunNm.ttf", "조선일보명조"),
+    "grace": ("GraceSerif-Bold.ttf", "우아한세리프"),
+    "hippie": ("Hippie-Regular.ttf", "히피체"),
+    "gamdasal": ("Gamdasal-Regular.ttf", "감다살체"),
 }
 
 
@@ -586,6 +590,24 @@ def draw_thumb_effect(img: Image.Image, effect: str, box: tuple, seed: int = 7) 
     return Image.alpha_composite(img.convert("RGBA"), layer)
 
 
+# 일부 글자가 빠진 폰트 — 우아한세리프는 영문, 히피체는 가운뎃점이 없다.
+PARTIAL_FONTS = frozenset({"GraceSerif-Regular.ttf", "GraceSerif-Bold.ttf", "Hippie-Regular.ttf"})
+
+
+def missing_glyphs(text: str, path: Path) -> str:
+    """PARTIAL_FONTS에 없는 글자를 등장 순서대로 돌려준다. 그 밖의 폰트는 검사하지 않는다."""
+    if path.name not in PARTIAL_FONTS:
+        return ""
+    font = ImageFont.truetype(str(path), 32)
+
+    def shape(ch: str):
+        mask = font.getmask(ch)
+        return mask.size, bytes(mask)
+
+    blank = shape("\uffff")
+    return "".join(ch for ch in dict.fromkeys(text) if not ch.isspace() and shape(ch) == blank)
+
+
 def thumb_font_path(key: str, weight: str = "bold") -> Path | None:
     """폰트 키 → 동봉 파일 경로. 미지원 키·파일 없음은 None (호출부가 기본 폰트로)."""
     entry = THUMB_FONTS.get(key)
@@ -713,6 +735,8 @@ def overlay_hook_text(
     img = Image.open(image_path).convert("RGB")
     W, H = img.size
     picked = thumb_font_path(style["font"], style["weight"])
+    if picked is not None and missing_glyphs(text, picked):
+        picked = thumb_font_path("pretendard", style["weight"])  # 빠진 글자가 네모로 나오지 않게
     if picked is not None:
         font_path, font_index = str(picked), 0
     else:

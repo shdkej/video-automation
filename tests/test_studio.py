@@ -347,7 +347,7 @@ def test_template_mood_family_affects_regular_and_bold_layers(tmp_path):
             path=tmp_path/'overlay.png'
             studio_render.overlay(project,scene,0,path)
             rendered.add(path.read_bytes())
-        assert len(rendered) == 4
+        assert len(rendered) == len(studio_render.MOOD_FONTS)
 
 
 def test_solid_background_and_region_fonts_without_assets(studio):
@@ -394,3 +394,10 @@ def test_solid_background_and_region_fonts_without_assets(studio):
         project['design']['background']['kind']=kind
         assert client.put(base,json={'design':project['design']}).status_code==200
         assert client.post(base+'/cards').status_code==422
+
+
+def test_studio_font_without_latin_is_rejected():
+    from web import studio_render
+    assert studio_render.font_file('GraceSerif-Bold.ttf', '줄이는 연습').is_file()
+    with pytest.raises(ValueError, match='Mac'):
+        studio_render.font_file('GraceSerif-Bold.ttf', 'Mac 정리')
