@@ -145,6 +145,8 @@ def test_partial_fonts_report_missing_glyphs():
     assert missing_glyphs("ABC 정리", hippie) == ""
     assert missing_glyphs("정리·수납", hippie) == "·"
     assert missing_glyphs("ABC·", thumb_font_path("chosun")) == ""
+    assert missing_glyphs("Mac 정리·120일 — ₩", thumb_font_path("jilju")) == ""
+    assert missing_glyphs("정리 漢あ", thumb_font_path("jilju")) == "漢あ"
 
 
 def test_overlay_falls_back_when_font_lacks_glyphs(tmp_path):

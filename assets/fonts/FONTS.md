@@ -11,9 +11,10 @@
 | GraceSerif-Regular / Bold (.ttf, .woff2) | 우아한세리프체 | SIL OFL 1.1 (GraceSerif-LICENSE.txt) | https://www.peartype.kr/#font-grace |
 | Hippie-Regular (.ttf, .woff2) | 히피체 | SIL OFL 1.1 (Hippie-LICENSE.txt) | https://bydisset.com/fonts/hippie |
 | Gamdasal-Regular (.ttf, .woff2) | 감다살체 | SIL OFL 1.1 (Gamdasal-LICENSE.txt) | https://bydisset.com/fonts/gamdasal |
+| Jilju-Regular (.otf, .woff2) | 질주체 1.101 | SIL OFL 1.1 (Jilju-LICENSE.txt) | https://github.com/foldedpress/jilju |
 
 조선일보명조체를 뺀 나머지는 SIL Open Font License — 임베드·상업적 사용 자유. 폰트 추가 시 `effects.THUMB_FONTS`에 키를 등록하고 여기에 출처를 남긴다.
 
 - 조선일보명조체는 배포된 형태 그대로만 쓸 수 있어 TTF를 변환하지 않는다. 화면 미리보기는 눈누가 제공하는 웹폰트 주소를 쓴다.
 - 우아한세리프체에는 영문이, 히피체에는 가운뎃점(·)이 없다. 스튜디오 출력은 빠진 글자를 알리고 멈추며, 썸네일 타이틀은 프리텐다드로 바꿔 그린다.
-- 군함이말문트였체(경남FC)는 재배포 금지라 이 공개 저장소에 넣지 않는다.
+- 질주체는 재배포 금지라 넣지 못한 군함이말문트였체(경남FC)를 대신한다. Regular만 동봉하고 속도선이 든 Stripe는 넣지 않는다.

@@ -20,14 +20,14 @@ export type Scene = {id: string; text: string; asset_id: string; duration: numbe
 export type TemplateBackground = {kind:"solid"|"photo"|"illustration";color:string;description:string};
 export type TextRegion = {mood?:Mood|null;role:'title'|'body'|'label'|'cta'; text:string; x:number;y:number;width:number;size:number;rotation:number;color:string;outline:string|null;align:'left'|'center'|'right';bold:boolean};
 export type Vision = {source?:'gemini'|'manual';name:string;composition:string;palette:string[];wash:string;strength:number;regions:TextRegion[]};
-export type Mood = 'clean'|'impact'|'friendly'|'handwritten'|'serious'|'elegant'|'cute'|'kitsch';
+export type Mood = 'clean'|'impact'|'friendly'|'handwritten'|'serious'|'elegant'|'cute'|'kitsch'|'speedy';
 export type Design = {background?:TemplateBackground|null;source_size?:[number,number]|null; mood?:Mood|null;vision?: Vision|null; key:string; name:string; align:"left"|"center"|"right"; wash:string; ink:string; strength:number; title_y:number; body_y:number};
 export type ArchivePage = {images:{key:string;url:string}[];cursor:string|null};
 export type Project = {
   design?: Design | null;
   id: string; title: string; script: string; topic: string; audience: string; goal: string; language: string;
   keywords: string[]; hook: string; caption: string; cta: string;
-  style: 'photo' | 'shade' | 'editorial'; font: 'pretendard' | 'blackhansans' | 'dohyeon' | 'chosun' | 'grace' | 'hippie' | 'gamdasal';
+  style: 'photo' | 'shade' | 'editorial'; font: 'pretendard' | 'blackhansans' | 'dohyeon' | 'chosun' | 'grace' | 'hippie' | 'gamdasal' | 'jilju';
   position: 'top' | 'center' | 'bottom'; scenes: Scene[]; audio_asset_id: string | null;
   assets: Asset[]; references: Reference[]; created_at: string; updated_at: string;
   keyword_research?: KeywordResearch; suggestions?: Suggestions; last_render?: RenderJob | null;
@@ -118,6 +118,6 @@ export function referenceAsset(assets: Asset[], reference: Reference) {
   return assets.find((asset) => asset.kind === reference.kind && (asset.reference_id === reference.id || (!!reference.source_url && asset.source_url === reference.source_url)));
 }
 
-export const moodFonts = {clean:'Studio Pretendard', impact:'Studio Black Han', friendly:'Studio Jua', handwritten:'Studio Nanum Pen',serious:'Studio Chosun',elegant:'Studio Grace',cute:'Studio Hippie',kitsch:'Studio Gamdasal'};
+export const moodFonts = {clean:'Studio Pretendard', impact:'Studio Black Han', friendly:'Studio Jua', handwritten:'Studio Nanum Pen',serious:'Studio Chosun',elegant:'Studio Grace',cute:'Studio Hippie',kitsch:'Studio Gamdasal',speedy:'Studio Jilju'};
 
-export const moodLabels = {clean:'담백한 · 프리텐다드',impact:'강렬한 · 검은고딕',friendly:'친근한 · 주아',handwritten:'손글씨 · 나눔손글씨펜',serious:'진지한 · 조선일보명조',elegant:'우아한 · 우아한세리프 (영문 없음)',cute:'귀여운 · 히피체',kitsch:'키치한 · 감다살체'};
+export const moodLabels = {clean:'담백한 · 프리텐다드',impact:'강렬한 · 검은고딕',friendly:'친근한 · 주아',handwritten:'손글씨 · 나눔손글씨펜',serious:'진지한 · 조선일보명조',elegant:'우아한 · 우아한세리프 (영문 없음)',cute:'귀여운 · 히피체',kitsch:'키치한 · 감다살체',speedy:'속도감 있는 · 질주체'};

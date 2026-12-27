@@ -776,6 +776,7 @@ details.settings[open] > summary { border-bottom: 1px solid var(--line); }
 @font-face { font-family: 'GraceW'; src: url('/fonts/GraceSerif-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'HippieW'; src: url('/fonts/Hippie-Regular.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'GamdasalW'; src: url('/fonts/Gamdasal-Regular.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'JiljuW'; src: url('/fonts/Jilju-Regular.woff2') format('woff2'); font-display: swap; }
 
 .font-picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .font-picks button {
