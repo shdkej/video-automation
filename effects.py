@@ -303,9 +303,10 @@ THUMB_FONTS = {
     "nanumpen": ("NanumPenScript-Regular.ttf", "나눔손글씨"),
     "chosun": ("ChosunNm.ttf", "조선일보명조"),
     "grace": ("GraceSerif-Bold.ttf", "우아한세리프"),
-    "hippie": ("Hippie-Regular.ttf", "히피체"),
+    "bombaram": ("HSBombaram3-Regular.ttf", "HS봄바람체"),
     "gamdasal": ("Gamdasal-Regular.ttf", "감다살체"),
     "jilju": ("Jilju-Regular.otf", "질주체"),
+    "tenada": ("Tenada.ttf", "태나다체"),
 }
 
 
@@ -591,9 +592,10 @@ def draw_thumb_effect(img: Image.Image, effect: str, box: tuple, seed: int = 7) 
     return Image.alpha_composite(img.convert("RGBA"), layer)
 
 
-# 일부 글자가 빠진 폰트 — 우아한세리프는 영문, 히피체는 가운뎃점, 질주체는 한자·가나가 없다.
-PARTIAL_FONTS = frozenset({"GraceSerif-Regular.ttf", "GraceSerif-Bold.ttf", "Hippie-Regular.ttf",
-                           "Jilju-Regular.otf"})
+# 일부 글자가 빠진 폰트 — 우아한세리프는 영문, HS봄바람체는 드문 한글,
+# 질주체는 한자·가나, 태나다체는 한자가 없다.
+PARTIAL_FONTS = frozenset({"GraceSerif-Regular.ttf", "GraceSerif-Bold.ttf", "HSBombaram3-Regular.ttf",
+                           "Jilju-Regular.otf", "Tenada.ttf"})
 
 
 def missing_glyphs(text: str, path: Path) -> str:

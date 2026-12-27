@@ -13,14 +13,15 @@ from effects import missing_glyphs
 ROOT = Path(__file__).resolve().parent.parent
 WIDTH, HEIGHT = 1080, 1920
 FONTS = {'pretendard': 'Pretendard-Bold.otf', 'blackhansans': 'BlackHanSans-Regular.ttf', 'dohyeon': 'DoHyeon-Regular.ttf',
-         'chosun': 'ChosunNm.ttf', 'grace': 'GraceSerif-Bold.ttf', 'hippie': 'Hippie-Regular.ttf',
-         'gamdasal': 'Gamdasal-Regular.ttf', 'jilju': 'Jilju-Regular.otf'}
+         'chosun': 'ChosunNm.ttf', 'grace': 'GraceSerif-Bold.ttf', 'bombaram': 'HSBombaram3-Regular.ttf',
+         'gamdasal': 'Gamdasal-Regular.ttf', 'jilju': 'Jilju-Regular.otf', 'tenada': 'Tenada.ttf'}
 
 
 MOOD_FONTS = {'clean':'Pretendard-Regular.otf','impact':'BlackHanSans-Regular.ttf',
               'friendly':'Jua-Regular.ttf','handwritten':'NanumPenScript-Regular.ttf',
               'serious':'ChosunNm.ttf','elegant':'GraceSerif-Regular.ttf',
-              'cute':'Hippie-Regular.ttf','kitsch':'Gamdasal-Regular.ttf','speedy':'Jilju-Regular.otf'}
+              'breezy':'HSBombaram3-Regular.ttf','kitsch':'Gamdasal-Regular.ttf','speedy':'Jilju-Regular.otf',
+              'sturdy':'Tenada.ttf'}
 
 
 def font_file(name: str, text: str) -> Path:

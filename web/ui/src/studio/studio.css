@@ -220,9 +220,10 @@
 .studio-frame--dohyeon { font-family: 'Studio Do Hyeon', sans-serif; }
 .studio-frame--chosun { font-family: 'Studio Chosun', sans-serif; }
 .studio-frame--grace { font-family: 'Studio Grace', sans-serif; }
-.studio-frame--hippie { font-family: 'Studio Hippie', sans-serif; }
+.studio-frame--bombaram { font-family: 'Studio Bombaram', sans-serif; }
 .studio-frame--gamdasal { font-family: 'Studio Gamdasal', sans-serif; }
 .studio-frame--jilju { font-family: 'Studio Jilju', sans-serif; }
+.studio-frame--tenada { font-family: 'Studio Tenada', sans-serif; }
 .studio-frame-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .studio-frame-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; font-family: 'Pretendard', sans-serif; color: var(--studio-media-text); background: var(--studio-media-bg); }
 .studio-frame-empty > span { font-size: 12px; opacity: .5; }
@@ -484,9 +485,10 @@
 @font-face { font-family: 'Studio Chosun'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_one@1.0/Chosunilbo_myungjo.woff') format('woff'); font-display: swap; }
 @font-face { font-family: 'Studio Grace'; src: url('/fonts/GraceSerif-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Studio Grace'; src: url('/fonts/GraceSerif-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'Studio Hippie'; src: url('/fonts/Hippie-Regular.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Studio Bombaram'; src: url('/fonts/HSBombaram3-Regular.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Studio Gamdasal'; src: url('/fonts/Gamdasal-Regular.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Studio Jilju'; src: url('/fonts/Jilju-Regular.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Studio Tenada'; src: url('/fonts/Tenada.woff2') format('woff2'); font-display: swap; }
 
 .studio-local {margin:2rem 0; padding:1.5rem; border:1px solid var(--studio-line); border-radius:12px}
 .studio-local h2,.studio-local h3 {margin:.25rem 0 .75rem}

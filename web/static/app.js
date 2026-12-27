@@ -724,7 +724,7 @@ const DEFAULT_TC_TEXT = "오늘의 하이라이트\n지금 공개합니다";
 const TC_FONT_CSS = {
   pretendard: "'Pretendard'", blackhan: "'BlackHanSansW'", dohyeon: "'DoHyeonW'",
   jua: "'JuaW'", nanumpen: "'NanumPenW'",
-  chosun: "'ChosunW'", grace: "'GraceW'", hippie: "'HippieW'", gamdasal: "'GamdasalW'", jilju: "'JiljuW'",
+  chosun: "'ChosunW'", grace: "'GraceW'", bombaram: "'BombaramW'", gamdasal: "'GamdasalW'", jilju: "'JiljuW'", tenada: "'TenadaW'",
 };
 // 템플릿 목록 — 1회 로드해 폼·편집기 공용
 let tplListPromise = null;
@@ -756,9 +756,10 @@ const TC_TEMPLATE = `
           <button type="button" data-font="nanumpen" style="font-family:'NanumPenW'">나눔손글씨</button>
           <button type="button" data-font="chosun" style="font-family:'ChosunW'">조선일보명조</button>
           <button type="button" data-font="grace" style="font-family:'GraceW'">우아한세리프</button>
-          <button type="button" data-font="hippie" style="font-family:'HippieW'">히피체</button>
+          <button type="button" data-font="bombaram" style="font-family:'BombaramW'">HS봄바람체</button>
           <button type="button" data-font="gamdasal" style="font-family:'GamdasalW'">감다살체</button>
           <button type="button" data-font="jilju" style="font-family:'JiljuW'">질주체</button>
+          <button type="button" data-font="tenada" style="font-family:'TenadaW'">태나다체</button>
         </div>
       </div>
       <div class="tc-row tc-manual">
