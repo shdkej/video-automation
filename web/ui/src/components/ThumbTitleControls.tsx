@@ -33,14 +33,14 @@ export function thumbStateToForm(fd: FormData, s: ThumbState): void {
 const FONT_CSS: Record<string, string> = {
   pretendard: "'Pretendard'", blackhan: "'BlackHanSansW'", dohyeon: "'DoHyeonW'",
   jua: "'JuaW'", nanumpen: "'NanumPenW'",
-  chosun: "'ChosunW'", grace: "'GraceW'", bombaram: "'BombaramW'", gamdasal: "'GamdasalW'", jilju: "'JiljuW'", tenada: "'TenadaW'",
+  chosun: "'ChosunW'", grace: "'GraceW'", bombaram: "'BombaramW'", gamdasal: "'GamdasalW'", tenada: "'TenadaW'",
 };
 const FONTS = [
   { key: 'pretendard', label: '프리텐다드' }, { key: 'blackhan', label: '블랙한산스' },
   { key: 'dohyeon', label: '도현' }, { key: 'jua', label: '주아' }, { key: 'nanumpen', label: '나눔손글씨' },
   { key: 'chosun', label: '조선일보명조' }, { key: 'grace', label: '우아한세리프' },
   { key: 'bombaram', label: 'HS봄바람체' }, { key: 'gamdasal', label: '감다살체' },
-  { key: 'jilju', label: '질주체' }, { key: 'tenada', label: '태나다체' },
+  { key: 'tenada', label: '태나다체' },
 ];
 const WEIGHTS = [{ key: 'normal', label: '보통' }, { key: 'bold', label: '굵게' }, { key: 'heavy', label: '아주 굵게' }];
 const EFFECTS = [
@@ -64,7 +64,6 @@ const FONT_FACES = `
 @font-face { font-family: 'GraceW'; src: url('/fonts/GraceSerif-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'BombaramW'; src: url('/fonts/HSBombaram3-Regular.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'GamdasalW'; src: url('/fonts/Gamdasal-Regular.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'JiljuW'; src: url('/fonts/Jilju-Regular.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'TenadaW'; src: url('/fonts/Tenada.woff2') format('woff2'); font-display: swap; }`;
 let facesInjected = false;
 function injectFontFaces() {
