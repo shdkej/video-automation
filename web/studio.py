@@ -65,7 +65,7 @@ class ProjectPatch(BaseModel):
     caption: str = Field(default='',max_length=2200)
     cta: str = Field(default='',max_length=180)
     style: Literal['photo','shade','editorial'] = 'shade'
-    font: Literal['pretendard','blackhansans','dohyeon','chosun','grace','bombaram','gamdasal','tenada'] = 'pretendard'
+    font: Literal['pretendard','blackhansans','dohyeon','chosun','grace','gamdasal'] = 'pretendard'
     position: Literal['top','center','bottom'] = 'top'
     design: studio_templates.DesignTemplate | None = None
     scenes: list[Scene] = Field(default_factory=list,max_length=30)

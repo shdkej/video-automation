@@ -30,7 +30,7 @@ class VisionRequest(ReferenceKey):
     mode: Literal['fast','precision'] = 'fast'
 
 
-Mood = Literal['clean','impact','friendly','handwritten','serious','elegant','breezy','kitsch','sturdy']
+Mood = Literal['clean','impact','friendly','handwritten','serious','elegant','kitsch']
 
 
 class Background(BaseModel):
